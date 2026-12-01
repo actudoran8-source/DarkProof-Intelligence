@@ -137,22 +137,35 @@ back for weights only:
   (`rsp.seq == batch_rsp_seq + 1` asserted, or `dspqueue_read` failed). No op writes a weight, so a
   weight write has nothing to wait for; other buffers still flush.
 
+Over upstream's Hexagon 2.0 (the 0.52 base), a weight the backend stores lowered to F16 (its internal
+F32 lowering) is packed as upstream packs it, ahead of the tiling: the tiling applies only to the weights
+the lowering leaves alone. The `set_tensor_2d` and `set_tensor_n` entries still flush and do not tile, as
+before; upstream calls them only from a tensor-split backend and a session-state restore, and the engine
+writes weights through `ggml_backend_tensor_set` alone.
+
 Nothing changes off Hexagon: the commit touches only `ggml/src/ggml-hexagon`. Sunset: when upstream
 tiles on a weight write and leaves the session alone there, or gives a streamer another public way to
 refill a weight buffer between graphs, this commit is dropped at the next bump.
 
 ## 3c. Device expert cache levers (experimental fork branch)
 
-The fork branch the 0.51.0 release pins, `bmoe/rc-0.51.0` of `Helldez/llama.cpp`, carries it as one commit on
+The fork branch the 0.52.0 release pins, `bmoe/rc-0.52.0-bump` of `Helldez/llama.cpp`, carries it as one commit on
 top of the hook and the Hexagon fix: the squash of the experimental branches it grew on
 (`bmoe/moe-cache-exp-2611`, then `bmoe/lossless-cache-2811` for the cache lent to a prompt and the read-ahead of
 verify batches, `bmoe/footprint-cut-2811` which moves the host-writable memory out of ggml's interfaces,
 `bmoe/cache-warm-2811` for the cache warmed at load, and `bmoe/wide-read-warm-2811` which counts what a large
-batch's expert copies cost), moved onto upstream `2d5b3dd`. A last commit makes an RPC alloc-size query send its
+batch's expert copies cost), moved onto upstream `b9073e5`. At that base upstream's own cache gained a
+bank of scale rows per expert tensor for FP8 and NVFP4 experts (#28898), which only its uploads wrote: the
+commit's in-place fills, the warm and the read-ahead write the scale rows of the slots they fill too, and
+lending is refused for a cache that holds scales, which live in the cache's own buffer. A model with no
+scaled experts allocates no scale rows, and nothing in its path changed. The read-ahead also takes the
+tokens of the batch from the ids' size, as upstream's lookup now does (#33133): a copy of the ids made by
+the scheduler, where the experts are selected on another backend (a looped model's later passes on a
+layer split), has no source to read the shape from. A last commit makes an RPC alloc-size query send its
 sources' shape and not their memory: upstream's server now checks every tensor it is sent against its buffer,
 and a cache bank parked while its graphs are reserved points past the small buffer it is parked in (the gates'
 device is RPC). It is not proposed upstream yet, and it touches llama.cpp more than this project's rule allows
-(hard rule 1 asks for a single small commit): it ships by decision for 0.51.0, and the levers below are each
+(hard rule 1 asks for a single small commit): it ships by decision since 0.51.0, and the levers below are each
 a candidate to upstream or to shrink, so the pin can return to the hook branch alone.
 
 - **Host-writable device memory**: a backend whose device works on the host's own memory exports
@@ -455,25 +468,39 @@ pass's experts for a block that does not exist and computed on whatever the tens
 text, different at every start, and no error. The tiny model `scripts/make-tiny-moe.py --arch
 inkling2_loop` is its gate.
 
-Pinned submodule at the time of writing: `Helldez/llama.cpp` branch `bmoe/rc-0.51.0`, commit `2daa485`: the
-device expert cache and the RPC commits (section 3c) on `bmoe/expert-ready-hook-2511`, commit `d66b31e`: the Hexagon weight-writes commit (section 3b) on
-`bbb9df2`, the expert-ready-hook commit (section 3), in the variant that also answers the CPU registry's `get_proc_address` so a build that
-loads the CPU backend as a module reaches it, on top of upstream `ggml-org/llama.cpp` commit
-`2d5b3dd` of 2026-11-25 (157 commits past the previous base, `29b52d3` of 2026-11-20). Both fork
-commits moved over unchanged. The Hexagon one is still needed: upstream's buffer still flushes the
-session on every write and still tiles a weight only at graph time. This base brings Tencent's Hy4
-Flash (`hy_v4_flash`, [which-models-stream.md](which-models-stream.md)), and three things moved
-under the engine. The grammar a template ships with its tools is no longer lazy (above). The gated
-delta net replays a rolled-back ubatch's pending tokens inside its kernel instead of restoring a
-snapshot, on every backend this engine ships (CPU, Metal, CUDA, Vulkan, OpenCL, Hexagon), so a
-hybrid model's recurrent layers stay where they were placed. The RPC server validates a graph in one
-step and closes the connection on what it refuses. `ggml_op` gained `GGML_OP_SIGMOID_BACK` before
-`GGML_OP_COUNT` while the backend module version did not move, so, as at the bump before it, a
-backend module built against the previous base passes ggml's own check and must not be loaded by
-this one. `llama_batch` and `llama_decode` are still deprecated for `llama_batch_ext` and
-`llama_process`: the engine's decode path is still written on the first two, which work as before,
-and the build keeps a deprecation a warning where it treats warnings as errors. Moving to the new
-batch is owed before upstream removes the old one.
+Pinned submodule at the time of writing: `Helldez/llama.cpp` branch `bmoe/rc-0.52.0-bump`, commit `d1865ad`:
+the RPC commit and the device expert cache (section 3c) on the Hexagon weight-writes commit (section 3b) on
+the expert-ready-hook commit (section 3), in the variant that also answers the CPU registry's
+`get_proc_address` so a build that loads the CPU backend as a module reaches it, on top of upstream
+`ggml-org/llama.cpp` commit `b9073e5` of 2026-12-01 (160 commits past the previous base, `2d5b3dd` of
+2026-11-25). The hook moved over unchanged. The Hexagon commit met upstream's Hexagon 2.0 and the cache commit
+met upstream's quant scales, both resolved as sections 3b and 3c say. `llama.h` did not change, and ggml's
+public headers only gained functions.
+
+Four things moved under the engine at this base.
+
+- **Matmuls of FP8 and NVFP4 weights take a scale** (#28898). A weight whose type keeps its scale outside its
+  blocks (`ggml_needs_scale`) is multiplied through `ggml_mul_mat_ext` / `ggml_mul_mat_id_ext` with its scale
+  tensor, and ggml aborts on a plain `ggml_mul_mat` / `ggml_mul_mat_id` of one. The engine's own matmuls (the
+  probes, the arena's support question) build theirs through `core/src/moe/weight_matmul.h`, with a unit
+  scale. `bandwidth_probe_test` runs every such type, and it aborted before.
+- **Old FP8/NVFP4 files are refused.** A model file of these types without its `.scale` tensors no longer
+  loads ("re-convert the model"). A `MUL_MAT_ID` node may now carry the scale as `src[3]` and an activation
+  scale as `src[4]`. The engine reads only `src[0]`-`src[2]` of it, and the expert-ready hook still fires
+  before the CPU applies the scale.
+- **Recurrent states are read in place** (#28841). The gated delta net and the SSM kernels read a view of
+  the cache's state where no rollback slot is kept, instead of a gathered copy: the drafter's context, with
+  no rollback slots, takes the new path, and a context that keeps them (MTP, the speculative verify) keeps the
+  gather.
+- **Metal's iPhone default goes back to one command buffer per graph** (#33050 reverts #31815), where the
+  previous base split a graph into eight there. iOS may stop a command buffer that runs too long, so a
+  long prefill on an iPhone is the case to watch.
+
+The base also brings MiniCPM5 MoE, Apertus v1.5 and RAON-1-mini, which load but have no byte-identity gate
+yet, and fixes upstream's MoE cache on a looped model across two devices (#33101). `llama_batch` and
+`llama_decode` are still deprecated for `llama_batch_ext` and `llama_process`: the engine's decode path is
+still written on the first two, which work as before, and the build keeps a deprecation a warning where it
+treats warnings as errors. Moving to the new batch is owed before upstream removes the old one.
 The hook still fires ahead of upstream's tiled `mul_mat_id` path, which G4 proves. Each bump gets
 its own fork branch and the
 previous ones stay, so every commit an old pin names remains reachable (see `.gitmodules` /

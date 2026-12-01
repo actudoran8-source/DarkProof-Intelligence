@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project aims to follow
 Semantic Versioning.
 
+## [0.52.0] - 2026-12-01
+
+### Changed
+
+- **llama.cpp moves to upstream `b9073e5` of 2026-12-01**, 160 commits past the previous base, on the fork
+  branch `bmoe/rc-0.52.0-bump`. The expert-ready hook moved over unchanged; the Hexagon weight writes and the
+  device expert cache were carried over upstream's Hexagon 2.0 and its FP8/NVFP4 quant scales, and the cache's
+  in-place fills, warm and read-ahead now write the scale rows of the slots they fill
+  ([seam.md](docs/seam.md)). The base fixes upstream's MoE cache on a looped model (Inkling 2 Mini) across two
+  devices, which asserted, and makes Metal's routing deterministic where the fused top-k ran beside the
+  router's matmul; it adds MiniCPM5 MoE, Apertus v1.5 and RAON-1-mini, which load but have no byte-identity
+  gate yet. On an iPhone, Metal goes back to one command buffer per graph.
+
+### Fixed
+
+- **`--auto` on an FP8 or NVFP4 model.** At this base ggml aborts on a matmul of such a weight built without
+  its scale, and the planner's probes and the device arena built theirs that way: the process would have died
+  before the model loaded. They now build it with a unit scale (`weight_matmul.h`), and
+  `bandwidth_probe_test` runs every such type. A file of these types made before upstream's scales, without
+  its `.scale` tensors, is now refused by llama.cpp at load: re-convert it.
+
 ## [0.51.1] - 2026-12-01
 
 ### Added
