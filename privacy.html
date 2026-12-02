@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy Policy - DarkProof Intelligence</title>
+<meta name="description" content="Privacy policy of DarkProof Intelligence, an open-source Android app that runs AI models on the phone.">
+<style>
+:root { color-scheme: light dark; --fg:#1b1d21; --muted:#5b6170; --bg:#ffffff; --card:#f4f5f7;
+        --line:#d9dce1; --accent:#2457c5; }
+@media (prefers-color-scheme: dark) {
+  :root { --fg:#e6e8eb; --muted:#a3a9b5; --bg:#121417; --card:#1c1f24; --line:#2e333b; --accent:#7aa2ff; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; background:var(--bg); color:var(--fg);
+       font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+main { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.1rem 3rem; }
+h1 { font-size: 1.7rem; line-height: 1.25; margin: .5rem 0 .25rem; }
+h2 { font-size: 1.3rem; margin: 2.2rem 0 .6rem; padding-top: .6rem; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin: 1.6rem 0 .4rem; }
+p, li { overflow-wrap: anywhere; }
+ul { padding-left: 1.3rem; }
+li { margin: .3rem 0; }
+a { color: var(--accent); }
+code { font-family: ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace; font-size: .88em;
+       background: var(--card); padding: .08em .35em; border-radius: 4px; }
+.table-wrap { overflow-x: auto; margin: .8rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; }
+th, td { text-align: left; vertical-align: top; padding: .5rem .6rem; border: 1px solid var(--line); }
+th { background: var(--card); }
+td:first-child { width: 38%; }
+td code { font-size: .8em; }
+.updated { color: var(--muted); margin: 0 0 1.2rem; }
+nav.top { font-size: .9rem; color: var(--muted); }
+nav.top a { text-decoration: none; }
+footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: .9rem; }
+.hero { padding: 2.5rem 0 1rem; }
+.hero p { font-size: 1.1rem; color: var(--muted); }
+.links a { display: inline-block; margin: .4rem 1rem .4rem 0; font-weight: 600; }
+</style>
+</head>
+<body>
+<main>
+<nav class="top"><a href="./">DarkProof Intelligence</a></nav>
+<h1 id="privacy-policy-darkproof-intelligence">Privacy Policy: DarkProof Intelligence</h1>
+<p class="updated"><strong>Last updated: 2026-12-03</strong></p>
+<p>This policy explains what happens to your information when you use DarkProof Intelligence
+(the "app", Android package <code>com.darkproof.intelligence</code>).</p>
+<h2 id="who-we-are">Who we are</h2>
+<p>The app is published by an individual developer based in Romania (European Union) who publishes
+on GitHub as <strong>actudoran8-source</strong> ("we", "us"). For the small amount of personal data we receive
+(see <a href="#reports-you-send-us">Reports you send us</a>), we are the data controller.</p>
+<p>DarkProof Intelligence is open source. It is a fork of
+<a href="https://github.com/Helldez/BigMoeOnEdge">BigMoeOnEdge</a> by Helldez, used under the Apache License 2.0.
+The complete source code is public:
+<a href="https://github.com/actudoran8-source/DarkProof-Intelligence">https://github.com/actudoran8-source/DarkProof-Intelligence</a>.</p>
+<h2 id="the-short-version">The short version</h2>
+<ul>
+<li>The AI models run entirely on your phone. Your conversations, photos, settings and models are
+  stored only in the app's private storage on your device.</li>
+<li>There are no accounts, no ads, no analytics, no crash reporting and no developer servers.
+  We do not sell, rent or trade your data.</li>
+<li>The app connects to the internet only for features you use: downloading models from Hugging Face,
+  the AI's web tools (search and reading web pages), custom tools you approve, and sending a report
+  if you choose to.</li>
+<li>We receive nothing from you except reports about AI answers that you choose to send.</li>
+</ul>
+<h2 id="data-that-stays-on-your-device">Data that stays on your device</h2>
+<p>The app stores the following in its private storage on your phone:</p>
+<ul>
+<li>your conversations, including photos you attach or take for a vision-capable model;</li>
+<li>your settings, including which tools are switched on;</li>
+<li>the AI models you download;</li>
+<li>keys and addresses you enter: your Hugging Face token, your Brave Search or Tavily API key, the
+  address of your SearXNG server, and the key that protects Network sharing;</li>
+<li>custom tools you have approved;</li>
+<li>performance measurements the engine records while it generates text.</li>
+</ul>
+<p>None of this is sent to us. The AI engine runs in a separate process on the phone and talks to the
+app only over the phone's internal loopback connection. The app is excluded from Android's cloud
+backup, so this data is not copied to your Google account. To delete it, clear the app's storage
+(Android Settings &gt; Apps &gt; DarkProof Intelligence &gt; Storage &gt; Clear storage) or uninstall the app.</p>
+<h2 id="when-information-leaves-your-device">When information leaves your device</h2>
+<h3 id="downloading-models-hugging-face">Downloading models (Hugging Face)</h3>
+<p>When you search for or download a model, the app connects to Hugging Face (huggingface.co) and the
+servers Hugging Face uses to deliver files. Hugging Face receives your search text, the names of the
+files you request and your device's IP address, plus your Hugging Face access token if you entered
+one. The token is stored on your device and is sent only to Hugging Face.</p>
+<h3 id="tools-the-ai-can-use">Tools the AI can use</h3>
+<p>The AI can call "tools" to do things a language model cannot do on its own. Each tool can be switched
+off in <strong>Settings &gt; Tools</strong>, and a master switch turns all tools off. With all tools off, a
+conversation never causes a network connection.</p>
+<ul>
+<li><strong>Web search</strong> (<code>web_search</code>). Sends the search query the AI wrote to the search provider you
+  chose. The AI writes the query from your conversation, so <strong>it may contain words from your
+  conversation</strong>. The providers are:</li>
+<li>DuckDuckGo (the default, no key needed; html.duckduckgo.com), with Wikipedia's search API
+    (wikipedia.org) as a fallback;</li>
+<li>Brave Search API or Tavily, with your own API key, which is sent to that provider;</li>
+<li>your own SearXNG server, at the address you enter.</li>
+</ul>
+<p>The provider also sees your IP address, and its own privacy policy applies.
+- <strong>Reading web pages</strong> (<code>web_fetch</code>). Downloads a public web page the AI chose, usually from search
+  results. The website sees your IP address, the address of the page and a browser-like user agent
+  (a standard description of a web browser). Requests to the phone itself or to devices on your local
+  network are refused.
+- <strong>Device information</strong> (<code>device_info</code>). Reads your phone's model, chip, Android version, memory,
+  storage, battery, thermal state, network type, screen, language and local time. It is given only to
+  the AI model on your phone.
+- <strong>Location</strong> (<code>get_location</code>). Off until you switch it on and grant Android's location permission.
+  The app reads your current location only while you are using it and only when the AI asks, and
+  gives it only to the AI model on your phone. If web search is on, the AI may put your location into
+  a search query (for example "weather in Bucharest"), which then goes to your search provider as
+  described above.
+- <strong>Calendar</strong> (<code>calendar_events</code>). Off until you switch it on and grant Android's calendar
+  permission. Reads upcoming and past events, read-only, for the AI model on your phone. The app never
+  changes your calendar.
+- <strong>Clipboard</strong> (<code>read_clipboard</code>). Off until you switch it on. Reads the text on your clipboard when
+  the AI asks, for the AI model on your phone.</p>
+<p><strong>Please note:</strong> anything the AI has seen in a conversation (your messages and the results of tools
+such as location, calendar or clipboard) could be written by the AI into a web search query or a web
+page address. If you do not want that, switch off the web tools, or all tools.</p>
+<h3 id="custom-tools">Custom tools</h3>
+<p>The AI can write small JavaScript tools (<code>create_tool</code>), or install them from a web address or from
+the project's tool catalog on GitHub (<code>install_tool</code>, <code>tool_catalog</code>). <strong>No custom tool runs until
+you approve it</strong> in a dialog that shows its code and the internet hosts it may contact. Approved
+tools run in a sandboxed JavaScript interpreter with no access to Android features, your files or
+your contacts, and they can contact only the hosts you approved. A tool sends those hosts whatever the
+AI passes to it, so approve only hosts you trust. Installing a tool downloads its code from the web
+address you approved or from GitHub, which see your IP address.</p>
+<h3 id="network-sharing">Network sharing</h3>
+<p>Off by default. If you switch it on, other devices on your local network that have the API key the
+app shows you can use the AI engine on your phone. Their requests and the AI's answers travel over
+your local network directly between those devices and your phone; they never go through us. Use it
+only on networks you trust.</p>
+<h3 id="photos">Photos</h3>
+<p>You can attach photos or take a picture (through your phone's camera app) to show to a
+vision-capable model. Photos stay on your device.</p>
+<h3 id="reports-you-send-us">Reports you send us</h3>
+<p>Every AI answer has a <strong>Report</strong> button, as Google Play requires for generative AI apps. If you
+choose a reason, optionally add a note and tap <strong>Send</strong>, the app sends us:</p>
+<ul>
+<li>the reason you selected,</li>
+<li>your note, if you wrote one, and</li>
+<li>the text of the answer you reported.</li>
+</ul>
+<p>Nothing is sent unless you tap Send. The app does not add your name, an account, device identifiers
+or the rest of your conversation. Please do not write personal information in the note.</p>
+<p>The report is submitted through an online form service that stores it for us (Google Forms, operated
+by Google). Like any web service, it receives your IP address as part of the connection. We use
+reports only to review problematic AI output and to make the app safer, for example in choosing which
+models the app offers and how it instructs them. We delete reports no later than 90 days after we
+receive them. We may keep anonymous counts, such as how many reports gave each reason.</p>
+<p>Our legal bases under the EU General Data Protection Regulation (GDPR) are your consent, given by
+tapping Send (Art. 6(1)(a)), and our legitimate interest in keeping the app safe and meeting Google
+Play's rules for generative AI apps (Art. 6(1)(f)).</p>
+<h3 id="sharing-performance-metrics">Sharing performance metrics</h3>
+<p>On the metrics screen you can export the engine's performance measurements (for example the model
+used, the settings of a run and its speed) as a CSV file and send it to an app you pick through
+Android's share menu. This happens only when you tap Share, and the file goes to the app you pick,
+not to us.</p>
+<h3 id="checking-for-updates">Checking for updates</h3>
+<p>If your version of the app has an Updates button, tapping it downloads a small signed release file
+from GitHub, which sees your IP address. The app never checks in the background.</p>
+<h2 id="what-we-do-not-do">What we do not do</h2>
+<ul>
+<li>No sign-in or accounts.</li>
+<li>No advertising and no advertising ID.</li>
+<li>No analytics, tracking or crash-reporting libraries.</li>
+<li>No developer servers: we never receive your conversations, prompts, photos, location, calendar,
+  clipboard or files.</li>
+<li>No selling or sharing of personal data, and no profiling.</li>
+</ul>
+<h2 id="permissions">Permissions</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Permission</th>
+<th>Why the app uses it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Internet (<code>INTERNET</code>)</td>
+<td>Model downloads, the web tools, custom tools and reports. The app also uses it to talk to its own engine on the phone.</td>
+</tr>
+<tr>
+<td>Network state (<code>ACCESS_NETWORK_STATE</code>)</td>
+<td>Shows the network type to the device-information tool, and the phone's local address when Network sharing is on.</td>
+</tr>
+<tr>
+<td>Foreground service, data sync (<code>FOREGROUND_SERVICE</code>, <code>FOREGROUND_SERVICE_DATA_SYNC</code>)</td>
+<td>Keeps the AI engine running, with a visible notification, while it generates an answer or downloads a model.</td>
+</tr>
+<tr>
+<td>Notifications (<code>POST_NOTIFICATIONS</code>)</td>
+<td>Shows that notification and download progress.</td>
+</tr>
+<tr>
+<td>Keep awake (<code>WAKE_LOCK</code>)</td>
+<td>Keeps the processor awake during a long answer or download.</td>
+</tr>
+<tr>
+<td>Run at startup (<code>RECEIVE_BOOT_COMPLETED</code>)</td>
+<td>Added by Android's WorkManager library, which the app uses for model downloads, so unfinished download work can be rescheduled after a restart.</td>
+</tr>
+<tr>
+<td>Location (<code>ACCESS_COARSE_LOCATION</code>, <code>ACCESS_FINE_LOCATION</code>), optional</td>
+<td>Only for the location tool, only after you switch it on, and only while you use the app. You can grant approximate location only.</td>
+</tr>
+<tr>
+<td>Calendar (<code>READ_CALENDAR</code>), optional</td>
+<td>Only for the calendar tool, after you switch it on. Read-only.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The app does not request the camera permission: taking a picture uses your phone's camera app.</p>
+<h2 id="ai-generated-content">AI-generated content</h2>
+<p>The AI models run on your phone and generate text automatically. The models the app offers are
+standard open models, not "uncensored" variants, but any language model can produce answers that are
+wrong, out of date, biased or offensive. Do not rely on answers for medical, legal, financial or
+safety decisions. Please use the Report button to tell us about harmful output.</p>
+<h2 id="children">Children</h2>
+<p>The app is intended for adults (18+). It is not directed at children under 13, and we do not
+knowingly collect personal information from children. If you believe a child has sent us a report
+containing personal information, contact us and we will delete it.</p>
+<h2 id="third-party-services">Third-party services</h2>
+<p>These services are contacted only when you use the related feature. They act independently under
+their own privacy policies, and some may process data outside the European Union (for example in the
+United States) under their own safeguards.</p>
+<ul>
+<li>Hugging Face (model search and downloads): <a href="https://huggingface.co/privacy">https://huggingface.co/privacy</a></li>
+<li>DuckDuckGo (web search, default): <a href="https://duckduckgo.com/privacy">https://duckduckgo.com/privacy</a></li>
+<li>Wikipedia / Wikimedia Foundation (search fallback):
+  <a href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy">https://foundation.wikimedia.org/wiki/Policy:Privacy_policy</a></li>
+<li>Brave Search API (if you choose it): <a href="https://search.brave.com/help/privacy-policy">https://search.brave.com/help/privacy-policy</a></li>
+<li>Tavily (if you choose it): <a href="https://www.tavily.com/privacy">https://www.tavily.com/privacy</a></li>
+<li>SearXNG (if you choose it): the server you enter, run by you or by whoever operates it</li>
+<li>GitHub (custom tool catalog, update check):
+  <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement</a></li>
+<li>Google Forms (reports you send): <a href="https://policies.google.com/privacy">https://policies.google.com/privacy</a></li>
+<li>Websites the AI reads and hosts you approve for custom tools: their own policies apply.</li>
+</ul>
+<h2 id="security">Security</h2>
+<p>The app is configured to refuse unencrypted (plain HTTP) connections to anything other than its own
+engine on the phone, so its internet connections use HTTPS. Data on your device is protected by
+Android's app sandbox. Because your data stays on your phone, keeping your phone locked and up to
+date also protects it.</p>
+<h2 id="your-rights">Your rights</h2>
+<p>Most of your data never reaches us, so you control it directly on your phone. For reports you have
+sent us, the GDPR gives you the right to access, correct or delete them, to restrict or object to
+their processing, to data portability, and to withdraw your consent at any time (this does not affect
+processing that already happened). Because reports carry no name or identifier, we may need you to
+tell us the text of the report so we can find it.</p>
+<p>You also have the right to lodge a complaint with a data protection authority: in Romania, the
+Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP,
+<a href="https://www.dataprotection.ro/">https://www.dataprotection.ro/</a>), or the authority in the EU country where you live or work.</p>
+<h2 id="changes-to-this-policy">Changes to this policy</h2>
+<p>If the app's data practices change, we will update this page and the "Last updated" date above, and
+mention important changes in the app's release notes.</p>
+<h2 id="contact">Contact</h2>
+<p>For privacy questions or requests, open an issue at
+<a href="https://github.com/actudoran8-source/DarkProof-Intelligence/issues">https://github.com/actudoran8-source/DarkProof-Intelligence/issues</a>. Issues are public, so do not
+include personal information there; if your request needs it, say so in the issue and we will
+arrange a private way to continue.</p>
+<footer>DarkProof Intelligence is open source: <a href="https://github.com/actudoran8-source/DarkProof-Intelligence">https://github.com/actudoran8-source/DarkProof-Intelligence</a></footer>
+</main>
+</body>
+</html>
