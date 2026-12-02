@@ -68,10 +68,19 @@ android {
         // DarkProof Intelligence: its own id, so it installs beside upstream's BigMoeOnEdge.
         applicationId 'com.darkproof.intelligence'
         minSdk 29
-        targetSdk 34
-        versionCode 93
-        versionName '0.51.1'
+        // DarkProof: Google Play's current requirement for new apps (Android 16).
+        targetSdk 36
+        // DarkProof: its own version line; the engine's version is shown apart (Settings). Above
+        // upstream's 93 so a test phone's earlier build updates in place.
+        versionCode 100
+        versionName '1.0.0-beta.1'
         buildConfigField 'String', 'GIT_SHA', "\"${gitSha}\""
+        // DarkProof: where Report sends a flagged answer (ui/ReportDialog.kt). A Google Form's
+        // formResponse URL and its four entry ids (reason, note, answer, app+model), comma-separated;
+        // empty until the form exists, and then reports are kept on the phone and offered by e-mail.
+        buildConfigField 'String', 'REPORT_FORM_URL', '""'
+        buildConfigField 'String', 'REPORT_FORM_FIELDS', '""'
+        buildConfigField 'String', 'REPORT_EMAIL', '""'
         ndk {
             // The engine ships as prebuilt arm64 binaries staged by build-android.ps1.
             abiFilters 'arm64-v8a'
@@ -95,9 +104,8 @@ android {
             applicationIdSuffix '.dev'
             versionNameSuffix '-dev'
             buildConfigField 'boolean', 'SHARED_STORAGE', 'true'
-            // Updated by hand from the GitHub release, so Settings checks for one; a store updates
-            // the play flavor itself.
-            buildConfigField 'boolean', 'RELEASE_UPDATES', 'true'
+            // DarkProof: off: upstream's release feed names upstream's app, not this fork.
+            buildConfigField 'boolean', 'RELEASE_UPDATES', 'false'
         }
         play {
             dimension 'distribution'
@@ -130,8 +138,9 @@ android {
             if (keystorePropsFile.exists()) signingConfig signingConfigs.release
         }
         debug {
-            // Same stable key: a debug APK from any machine (or CI) then updates in place.
-            if (keystorePropsFile.exists()) signingConfig signingConfigs.release
+            // DarkProof: debug builds keep the debug key. The release key here is the Play upload
+            // key, and switching an installed test build's key forces an uninstall, which deletes
+            // the multi-GB models in the app's storage.
         }
     }
     compileOptions {
@@ -154,6 +163,9 @@ dependencies {
     // In-app model downloader: a foreground CoroutineWorker that survives process death and
     // resumes multi-GB transfers (see DownloadWorker). Brings kotlinx-coroutines-android too.
     implementation 'androidx.work:work-runtime-ktx:2.9.1'
+    // DarkProof: the sandbox the model's own tools run in (tools/Scripts.kt): an interpreter in
+    // the app, no Android or Java access, which Play allows for code loaded at run time.
+    implementation 'org.mozilla:rhino:1.7.15'
 
     // Pure-Kotlin rules (the SSE parser, the chat protocol, the parameter table, the catalog
     // status, the conversation files) get JVM unit tests: ./gradlew testDevDebugUnitTest. The

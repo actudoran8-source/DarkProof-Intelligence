@@ -56,6 +56,7 @@ import kotlinx.coroutines.launch
 private const val APP_SECTION = " app"
 private const val SHARE_SECTION = " share"
 private const val LOOK_SECTION = " appearance"
+private const val TOOLS_SECTION = " tools" // DarkProof
 private const val MINE_SECTION = " mine"
 private const val ADVANCED_SECTION = " advanced"
 private fun advancedCard(group: String) = " advanced:$group"
@@ -131,6 +132,9 @@ fun SettingsScreen(modifier: Modifier = Modifier, target: String = "", onLanded:
             // with the card folded.
             val ctx = contextWarning(engine.info?.model.takeIf { engine.serverUp && engine.info?.ready == true }, params)
             ShareSection(openCards[SHARE_SECTION] == true, { openCards = openCards + (SHARE_SECTION to it) }, engine.port, ctx) { jump = it }
+            // DarkProof: what the model may use (the web, this phone, its own tools).
+            val toolsOpen = openCards[TOOLS_SECTION] == true
+            ToolsSection(toolsOpen) { openCards = openCards + (TOOLS_SECTION to !toolsOpen) }
             val lookOpen = openCards[LOOK_SECTION] == true
             FoldCard("Appearance", "", lookOpen, onToggle = { openCards = openCards + (LOOK_SECTION to !lookOpen) }) {
                 Appearance()
@@ -255,7 +259,7 @@ fun SettingsScreen(modifier: Modifier = Modifier, target: String = "", onLanded:
                 Hint("The live figures of the current answer, and the CSV recording.")
             }
             if (io.bigmoeonedge.app.BuildConfig.RELEASE_UPDATES) Updates(engine.serverUp)
-            engine.info?.let { Text("Engine ${it.version}", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            engine.info?.let { Text("DarkProof Intelligence ${io.bigmoeonedge.app.BuildConfig.VERSION_NAME} · engine ${it.version} (BigMoeOnEdge)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Spacer(Modifier.height(24.dp))
         }
     }

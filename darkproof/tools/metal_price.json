@@ -1,0 +1,18 @@
+{
+  "name": "metal_price",
+  "description": "Live spot price of a precious metal in US dollars per troy ounce: XAU gold, XAG silver, XPT platinum, XPD palladium.",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "metal": {
+        "type": "string",
+        "description": "XAU, XAG, XPT or XPD (default XAU)"
+      }
+    }
+  },
+  "hosts": [
+    "gold-api.com"
+  ],
+  "code": "function run(args) {\n  var m = String(args.metal || 'XAU').toUpperCase().trim();\n  var r = http.get('https://api.gold-api.com/price/' + encodeURIComponent(m));\n  if (!r.ok) return 'Error: HTTP ' + r.status + ' ' + r.body.slice(0, 200);\n  var d = JSON.parse(r.body);\n  return { metal: d.name, symbol: d.symbol, price_usd_per_troy_ounce: d.price, updated: d.updatedAt, source: 'gold-api.com' };\n}\n",
+  "version": 1
+}

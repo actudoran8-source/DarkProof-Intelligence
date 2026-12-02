@@ -14,6 +14,12 @@
     <!-- With "Serve on the network" on, Settings shows the phone's address on its Wi-Fi or Ethernet
          network and follows it when the network changes. A normal permission: no prompt. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- DarkProof: the phone tools the person switches on in Settings > Tools (tools/PhoneTools.kt),
+         each asked for at that moment and read only while the app is in use: the location and the
+         calendar (read-only). -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
     <!-- No broad storage permission here: models arrive through the in-app URL downloader or
          the system file picker, both writing to the app-internal models dir (filesDir, a real
          filesystem where O_DIRECT works). The dev flavor overlay (src/dev/AndroidManifest.xml)

@@ -15,6 +15,22 @@ std::string rpc_error(const std::string & err) {
     return err.empty() ? std::string("no answer") : err;
 }
 
+// A tools/list page's tools, as the server `c` lists them.
+void append_tools(const json & res, const McpServerConfig & c, std::vector<McpTool> & out) {
+    if (!res.contains("tools") || !res["tools"].is_array()) return;
+    for (const json & t : res["tools"]) {
+        if (!t.is_object()) continue;
+        McpTool tool;
+        tool.server = c.name;
+        tool.trusted = c.trusted;
+        tool.prefix = c.prefix;
+        tool.name = t.value("name", "");
+        tool.description = t.value("description", "");
+        if (t.contains("inputSchema") && t["inputSchema"].is_object()) tool.input_schema = t["inputSchema"];
+        if (!tool.name.empty()) out.push_back(std::move(tool));
+    }
+}
+
 // A tools/call result as the model reads it: the text parts of `content`, joined; a part of another
 // kind (an image, a resource) is named, since the model cannot see it.
 std::string content_text(const json & result) {
@@ -172,17 +188,7 @@ bool McpHub::ensure(Server & s, const std::function<bool()> & stopped) {
         if (!s.conn->call("tools/list", params, res, err, cancelled))
             return give_up(late ? "did not list its tools in " + std::to_string(k_mcp_start_timeout_ms / 1000) + " s"
                                 : "tools/list failed: " + rpc_error(err));
-        if (res.contains("tools") && res["tools"].is_array())
-            for (const json & t : res["tools"]) {
-                McpTool tool;
-                tool.server = s.config.name;
-                tool.trusted = s.config.trusted;
-                tool.prefix = s.config.prefix;
-                tool.name = t.value("name", "");
-                tool.description = t.value("description", "");
-                if (t.contains("inputSchema") && t["inputSchema"].is_object()) tool.input_schema = t["inputSchema"];
-                if (!tool.name.empty()) s.tools.push_back(std::move(tool));
-            }
+        append_tools(res, s.config, s.tools);
         cursor = res.contains("nextCursor") && res["nextCursor"].is_string() ? res["nextCursor"].get<std::string>()
                                                                              : std::string();
         if (cursor.empty()) break;
@@ -193,11 +199,43 @@ bool McpHub::ensure(Server & s, const std::function<bool()> & stopped) {
     return true;
 }
 
+void McpHub::relist(Server & s) {
+    const auto deadline = Clock::now() + std::chrono::milliseconds(k_mcp_relist_timeout_ms);
+    bool late = false;
+    std::vector<McpTool> tools;
+    std::string cursor, err;
+    json res;
+    for (int page = 0; page < 100; ++page) {
+        json params = json::object();
+        if (!cursor.empty()) params["cursor"] = cursor;
+        if (!s.conn->call("tools/list", params, res, err, [&] {
+                late = Clock::now() >= deadline || shut_;
+                // A server that stopped answering is ended, and started again by the next round.
+                if (late) s.conn->close();
+                return late;
+            }))
+            return;
+        append_tools(res, s.config, tools);
+        cursor = res.contains("nextCursor") && res["nextCursor"].is_string() ? res["nextCursor"].get<std::string>()
+                                                                             : std::string();
+        if (cursor.empty()) break;
+    }
+    s.tools = tools;
+    std::lock_guard<std::mutex> lk(s.listed_m);
+    s.listed = std::move(tools);
+}
+
 std::vector<McpTool> McpHub::tools(const std::function<bool()> & stopped) {
     std::vector<McpTool> out;
     for (auto & s : servers_) {
         std::unique_lock<std::mutex> lk(s->m, std::try_to_lock);
-        if (lk.owns_lock() && !ensure(*s, stopped)) continue;
+        if (lk.owns_lock()) {
+            const bool was_up = s->conn && s->conn->alive();
+            if (!ensure(*s, stopped)) continue;
+            // DarkProof: an http server on this machine (the phone app's tools) is asked again each
+            // time, a loopback round trip: its tools follow the person's switches and approvals.
+            if (was_up && !s->config.url.empty()) relist(*s);
+        }
         // Busy with a call: running, so the tools it listed still hold.
         std::lock_guard<std::mutex> lk2(s->listed_m);
         out.insert(out.end(), s->listed.begin(), s->listed.end());

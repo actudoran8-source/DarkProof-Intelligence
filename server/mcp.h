@@ -24,6 +24,9 @@ inline constexpr const char * k_mcp_protocol_version = "2024-11-05";
 inline constexpr int k_mcp_call_timeout_ms = 30000;
 // How long a server has to start and list its tools: one that hangs must not hold up a request.
 inline constexpr int k_mcp_start_timeout_ms = 10000;
+// DarkProof: how long a server over http has to list its tools again (mcp_http.h). Asked on every
+// round, since the phone app's tools change as the person switches them or approves a new one.
+inline constexpr int k_mcp_relist_timeout_ms = 3000;
 
 struct McpServerConfig {
     std::string name;
@@ -104,6 +107,9 @@ private:
     };
     // The server running and initialised, under its lock.
     bool ensure(Server & s, const std::function<bool()> & stopped);
+    // DarkProof: a running http server's tools asked again, under its lock; the last list stays on
+    // a failure.
+    void relist(Server & s);
     Server * find(const std::string & name);
 
     std::vector<std::unique_ptr<Server>> servers_;

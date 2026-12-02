@@ -1,0 +1,30 @@
+{
+  "name": "currency_convert",
+  "description": "Convert an amount between currencies at the European Central Bank's latest reference rates (EUR, USD, RON, GBP, CHF, JPY and about 30 more).",
+  "parameters": {
+    "type": "object",
+    "properties": {
+      "amount": {
+        "type": "number",
+        "description": "Default 1"
+      },
+      "from": {
+        "type": "string",
+        "description": "Currency code, like EUR"
+      },
+      "to": {
+        "type": "string",
+        "description": "One or more codes, comma-separated, like USD,RON"
+      }
+    },
+    "required": [
+      "from",
+      "to"
+    ]
+  },
+  "hosts": [
+    "frankfurter.dev"
+  ],
+  "code": "function run(args) {\n  var from = String(args.from || 'EUR').toUpperCase().trim(), to = String(args.to || 'USD').toUpperCase().replace(/\\s+/g, '');\n  var amount = Number(args.amount === undefined ? 1 : args.amount);\n  var r = http.get('https://api.frankfurter.dev/v1/latest?base=' + encodeURIComponent(from) + '&symbols=' + encodeURIComponent(to));\n  if (!r.ok) return 'Error: HTTP ' + r.status + ' ' + r.body.slice(0, 200);\n  var d = JSON.parse(r.body);\n  var out = { amount: amount, from: from, rates_date: d.date, source: 'European Central Bank reference rates (frankfurter.dev)', result: {} };\n  for (var k in d.rates) out.result[k] = Math.round(amount * d.rates[k] * 10000) / 10000;\n  return out;\n}\n",
+  "version": 1
+}

@@ -73,6 +73,10 @@ private fun ToolRow(item: ChatItem) {
         "web_search" -> "🔎"
         "web_fetch" -> "📄"
         "device_info" -> "📱"
+        "get_location" -> "📍"
+        "calendar_events" -> "📅"
+        "read_clipboard" -> "📋"
+        "tool_catalog", "install_tool", "create_tool" -> "🧩"
         else -> "🛠"
     }
     val status = when (item.state) {
@@ -202,6 +206,15 @@ private fun AssistantMessage(item: ChatItem, answerAgain: Boolean, enabled: Bool
                             onClick = { Chat.answerAgain() }, enabled = enabled,
                             contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                         ) { Text("Answer again", style = MaterialTheme.typography.labelMedium) }
+                    }
+                    // DarkProof: flag the answer (Play's generative-AI policy), without leaving the app.
+                    if (item.text.isNotEmpty()) {
+                        var reporting by remember { mutableStateOf(false) }
+                        TextButton(
+                            onClick = { reporting = true },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
+                        ) { Text("Report", style = MaterialTheme.typography.labelMedium, color = tokens.muted) }
+                        if (reporting) ReportDialog(item.text) { reporting = false }
                     }
                 }
                 if (figures != null) TurnFiguresView(figures, expectedTokS, nav)

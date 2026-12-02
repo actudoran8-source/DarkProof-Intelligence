@@ -112,6 +112,12 @@ std::string title_for(const std::string & tool, const json & a) {
     if (tool == "web_search") return of("Search the web for \"", short_text(arg(a, "query"), 60), "\"");
     if (tool == "web_fetch") return of("Read ", short_text(arg(a, "url"), 80));
     if (tool == "device_info") return "Check this device";
+    if (tool == "get_location") return "Check the location";
+    if (tool == "calendar_events") return "Read the calendar";
+    if (tool == "read_clipboard") return "Read the clipboard";
+    if (tool == "tool_catalog") return "Look for a tool";
+    if (tool == "create_tool") return of("Create the tool ", arg(a, "name"));
+    if (tool == "install_tool") return of("Install a tool from ", short_text(arg(a, "url"), 70));
     return tool;
 }
 
@@ -405,13 +411,27 @@ std::string Agent::system_prompt(const json & conv, bool remote) const {
     const std::string own = conv.value("system", std::string());
     const std::string ws = remote ? std::string() : workspace_path(conv);
     if (!d_.tools || ws.empty()) {
-        // DarkProof: plain chat with a trusted server's tools (the web, this device) says the date
+        // DarkProof: plain chat with a trusted server's tools (the web, this phone) says the date
         // and when to use them, in as few tokens as will do: a phone prefills every one of them.
-        if (remote || tools_for(conv, remote).empty()) return own;
-        std::string s = "Today is " + today() +
-                        ". You can use tools: search the web and read pages for current events, recent facts or "
-                        "anything you are unsure of, and check this device when asked about it. Otherwise answer "
-                        "directly. When you use web pages, say which.";
+        if (remote) return own;
+        const std::vector<ChatTool> offered = tools_for(conv, remote);
+        if (offered.empty()) return own;
+        const auto has = [&offered](const char * n) {
+            for (const ChatTool & t : offered)
+                if (t.name == n) return true;
+            return false;
+        };
+        std::string s = "Today is " + today() + ". Use your tools when they help";
+        if (has("web_search"))
+            s += ": search the web and read pages for current events, recent facts or anything you are unsure of";
+        if (has("device_info") || has("get_location") || has("calendar_events") || has("read_clipboard"))
+            s += std::string(has("web_search") ? ";" : ":") + " check this phone when asked about it";
+        s += ". ";
+        if (has("create_tool"))
+            s += std::string("When no tool can do a task that a public web API could, ") +
+                 (has("tool_catalog") ? "look in tool_catalog or " : "") +
+                 "write a small tool with create_tool; the person approves it. ";
+        s += "Otherwise answer directly. When you use web pages, say which.";
         if (!own.empty()) s += "\n\n" + own;
         return s;
     }

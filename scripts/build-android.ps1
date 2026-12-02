@@ -60,7 +60,8 @@ Invoke-Native "cmake configure" {
         -DGGML_NATIVE=OFF `
         -DGGML_OPENCL=OFF `
         -DGGML_OPENMP=OFF `
-        -DLLAMA_CURL=OFF
+        -DLLAMA_CURL=OFF `
+        -DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON  # DarkProof: 16 KB-aligned libraries, which Google Play requires
 }
 
 Invoke-Native "cmake build" { cmake --build $buildPath -j }

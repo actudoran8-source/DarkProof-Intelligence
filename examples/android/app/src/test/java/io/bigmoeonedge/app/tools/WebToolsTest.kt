@@ -70,7 +70,7 @@ class WebToolsTest {
         assertNull(ToolServer.handle(null, JSONObject("""{"jsonrpc":"2.0","method":"notifications/initialized"}""")))
         val list = ToolServer.handle(null, JSONObject("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}"""))!!
         val names = list.getJSONObject("result").getJSONArray("tools").let { a -> (0 until a.length()).map { a.getJSONObject(it).getString("name") } }
-        assertEquals(listOf("web_search", "web_fetch", "device_info"), names)
+        assertEquals(listOf("web_search", "web_fetch", "device_info", "tool_catalog", "install_tool", "create_tool"), names)
         val bad = ToolServer.handle(null, JSONObject("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"web_fetch","arguments":{"url":"http://127.0.0.1:8765/"}}}"""))!!
         assertTrue(bad.getJSONObject("result").getBoolean("isError"))
         val unknown = ToolServer.handle(null, JSONObject("""{"jsonrpc":"2.0","id":4,"method":"nope"}"""))!!

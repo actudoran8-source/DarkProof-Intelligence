@@ -67,7 +67,8 @@ object ToolServer {
                         .put("headers", JSONObject().put("Authorization", "Bearer $key"))
                         .put("trust", "read")
                         .put("prefix", false)
-                        .put("timeout_ms", 60_000),
+                        // A call may wait for the person to approve a new tool (ToolApprovals).
+                        .put("timeout_ms", 300_000),
                 ),
             )
             config.delete()
@@ -139,7 +140,7 @@ object ToolServer {
                     .put("serverInfo", JSONObject().put("name", "darkproof-phone").put("version", BuildConfig.VERSION_NAME)),
             )
             "ping" -> reply.put("result", JSONObject())
-            "tools/list" -> reply.put("result", JSONObject().put("tools", Tools.list()))
+            "tools/list" -> reply.put("result", JSONObject().put("tools", Tools.list(ctx)))
             "tools/call" -> {
                 val r = Tools.call(ctx, params.optString("name"), params.optJSONObject("arguments") ?: JSONObject())
                 reply.put(

@@ -1,0 +1,25 @@
+{
+  "about": "DarkProof Intelligence tool catalog: install with install_tool(url). Each tool is JavaScript run in the app's sandbox, reaching only its listed hosts.",
+  "tools": [
+    {
+      "name": "metal_price",
+      "description": "Live spot price of a precious metal in US dollars per troy ounce: XAU gold, XAG silver, XPT platinum, XPD palladium.",
+      "url": "https://raw.githubusercontent.com/actudoran8-source/DarkProof-Intelligence/refs/heads/darkproof/main/darkproof/tools/metal_price.json"
+    },
+    {
+      "name": "market_quote",
+      "description": "Latest market price of a stock, index, future, currency pair or crypto from Yahoo Finance. Symbols like GC=F (gold futures), ^DJI (Dow Jones), YM=F (Dow futures), CL=F (WTI crude), EURUSD=X, BTC-USD, AAPL.",
+      "url": "https://raw.githubusercontent.com/actudoran8-source/DarkProof-Intelligence/refs/heads/darkproof/main/darkproof/tools/market_quote.json"
+    },
+    {
+      "name": "weather",
+      "description": "Current weather and a daily forecast (up to 7 days) for a place name or coordinates, from Open-Meteo.",
+      "url": "https://raw.githubusercontent.com/actudoran8-source/DarkProof-Intelligence/refs/heads/darkproof/main/darkproof/tools/weather.json"
+    },
+    {
+      "name": "currency_convert",
+      "description": "Convert an amount between currencies at the European Central Bank's latest reference rates (EUR, USD, RON, GBP, CHF, JPY and about 30 more).",
+      "url": "https://raw.githubusercontent.com/actudoran8-source/DarkProof-Intelligence/refs/heads/darkproof/main/darkproof/tools/currency_convert.json"
+    }
+  ]
+}

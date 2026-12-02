@@ -153,4 +153,6 @@ private fun Root() {
             Screen.SETUP -> SetupScreen(m, onOpenChat = { screen = Screen.CHAT }, onOpenModels = { screen = Screen.MODELS })
         }
     }
+    // DarkProof: the model asks to add a tool: answered from whichever screen is open.
+    io.bigmoeonedge.app.ui.ToolApprovalDialog()
 }

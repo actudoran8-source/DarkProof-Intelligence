@@ -1,5 +1,6 @@
 package io.bigmoeonedge.app.tools
 
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
@@ -15,12 +16,13 @@ import java.util.Locale
 
 /**
  * DarkProof: the web tools, in plain Java networking so the parsers run in JVM unit tests too.
- * Search is DuckDuckGo's HTML page (no key, no account), with Wikipedia's search as the fallback
- * when it answers nothing; a page read follows redirects itself so that no hop reaches this phone
- * or its local network.
+ * Search runs on the provider the person chose (DuckDuckGo's HTML page by default: no key, no
+ * account; or Brave Search, Tavily, or their own SearXNG), falling back to DuckDuckGo and then to
+ * Wikipedia's search when it answers nothing. Every request follows redirects itself so that no hop
+ * reaches this phone or its local network (a SearXNG server the person named is the one exception).
  */
 object Web {
-    private const val UA =
+    const val UA =
         "Mozilla/5.0 (Linux; Android 16; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"
     private const val PAGE_LIMIT = 3_000_000
     private const val MAX_REDIRECTS = 5
@@ -29,22 +31,55 @@ object Web {
 
     class Page(val code: Int, val type: String, val body: String, val url: String)
 
-    fun search(query: String, maxResults: Int): ToolResult {
+    data class SearchConfig(
+        val provider: String = ToolPrefs.DUCKDUCKGO,
+        val braveKey: String = "",
+        val tavilyKey: String = "",
+        val searxUrl: String = "",
+    )
+
+    /** One request; [allowHost] is a private host the person named themselves (their SearXNG);
+     *  [hostAllowed], when set, must accept every hop (a custom tool's approved hosts). */
+    data class Request(
+        val url: String,
+        val method: String = "GET",
+        val body: String? = null,
+        val contentType: String = "application/json",
+        val headers: Map<String, String> = emptyMap(),
+        val limit: Int = PAGE_LIMIT,
+        val allowHost: String? = null,
+        val hostAllowed: ((String) -> Boolean)? = null,
+    )
+
+    fun search(query: String, maxResults: Int, cfg: SearchConfig = SearchConfig()): ToolResult {
         val q = query.trim()
         if (q.isEmpty()) return ToolResult(false, "Error: the query is empty.")
         val n = maxResults.coerceIn(1, 10)
-        var hits = runCatching { duckDuckGo(q) }.getOrDefault(emptyList())
-        var source = "DuckDuckGo"
-        if (hits.isEmpty()) {
-            hits = runCatching { wikipedia(q) }.getOrDefault(emptyList())
-            source = "Wikipedia (the web search answered nothing)"
+        val notes = ArrayList<String>()
+        val chosen: Pair<String, () -> List<Hit>>? = when (cfg.provider) {
+            ToolPrefs.BRAVE -> "Brave Search" to { brave(q, n, cfg.braveKey) }
+            ToolPrefs.TAVILY -> "Tavily" to { tavily(q, n, cfg.tavilyKey) }
+            ToolPrefs.SEARXNG -> "SearXNG" to { searx(q, cfg.searxUrl) }
+            else -> null
         }
-        if (hits.isEmpty()) return ToolResult(false, "No results: the search could not be reached, or found nothing. Try other words.")
-        return ToolResult(true, format(hits.take(n), source))
+        val tries = listOfNotNull(chosen, "DuckDuckGo" to { duckDuckGo(q) }, "Wikipedia" to { wikipedia(q) })
+        for ((name, run) in tries) {
+            val hits = try {
+                run()
+            } catch (t: Throwable) {
+                notes += "$name failed: ${t.message ?: t.javaClass.simpleName}"
+                continue
+            }
+            if (hits.isNotEmpty()) return ToolResult(true, format(hits.take(n), name, notes))
+            notes += "$name found nothing"
+        }
+        return ToolResult(false, "No results (${notes.joinToString("; ")}). Try other words.")
     }
 
-    internal fun format(hits: List<Hit>, source: String): String = buildString {
-        append("Results from ").append(source).append(":\n")
+    internal fun format(hits: List<Hit>, source: String, notes: List<String> = emptyList()): String = buildString {
+        append("Results from ").append(source)
+        if (notes.isNotEmpty()) append(" (").append(notes.joinToString("; ")).append(")")
+        append(":\n")
         hits.forEachIndexed { i, h ->
             append(i + 1).append(". ").append(h.title).append('\n')
             append("   ").append(h.url).append('\n')
@@ -53,7 +88,7 @@ object Web {
     }.trimEnd()
 
     private fun duckDuckGo(q: String): List<Hit> =
-        parseDuckDuckGo(get("https://html.duckduckgo.com/html/?q=" + enc(q), 1_000_000).body)
+        parseDuckDuckGo(request(Request("https://html.duckduckgo.com/html/?q=" + enc(q), limit = 1_000_000)).body)
 
     private val ddgLink = Regex("""<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
     private val ddgSnippet = Regex("""class="result__snippet"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
@@ -82,6 +117,60 @@ object Web {
         return h.takeIf { it.startsWith("http") && !it.contains("duckduckgo.com/l/") }
     }
 
+    private fun brave(q: String, n: Int, key: String): List<Hit> {
+        if (key.isBlank()) throw IOException("no Brave Search API key in Settings > Tools")
+        val p = request(
+            Request(
+                "https://api.search.brave.com/res/v1/web/search?count=$n&q=" + enc(q),
+                headers = mapOf("Accept" to "application/json", "X-Subscription-Token" to key),
+                limit = 1_000_000,
+            ),
+        )
+        if (p.code >= 400) throw IOException("HTTP ${p.code}")
+        return parseBrave(p.body)
+    }
+
+    internal fun parseBrave(body: String): List<Hit> =
+        hits(JSONObject(body).optJSONObject("web")?.optJSONArray("results"), "description")
+
+    private fun tavily(q: String, n: Int, key: String): List<Hit> {
+        if (key.isBlank()) throw IOException("no Tavily API key in Settings > Tools")
+        val body = JSONObject().put("query", q).put("max_results", n).put("search_depth", "basic").toString()
+        val p = request(
+            Request(
+                "https://api.tavily.com/search", method = "POST", body = body,
+                headers = mapOf("Authorization" to "Bearer $key", "Accept" to "application/json"), limit = 1_000_000,
+            ),
+        )
+        if (p.code >= 400) throw IOException("HTTP ${p.code}")
+        return parseTavily(p.body)
+    }
+
+    internal fun parseTavily(body: String): List<Hit> = hits(JSONObject(body).optJSONArray("results"), "content")
+
+    private fun searx(q: String, base: String): List<Hit> {
+        val b = base.trim().trimEnd('/')
+        if (b.isEmpty()) throw IOException("no SearXNG address in Settings > Tools")
+        val host = runCatching { URL(b).host }.getOrNull() ?: throw IOException("the SearXNG address is not a URL")
+        val p = request(Request("$b/search?format=json&q=" + enc(q), headers = mapOf("Accept" to "application/json"), limit = 1_000_000, allowHost = host))
+        if (p.code >= 400) throw IOException("HTTP ${p.code} (is format=json enabled on the server?)")
+        return parseSearx(p.body)
+    }
+
+    internal fun parseSearx(body: String): List<Hit> = hits(JSONObject(body).optJSONArray("results"), "content")
+
+    private fun hits(arr: JSONArray?, snippetKey: String): List<Hit> {
+        if (arr == null) return emptyList()
+        val out = ArrayList<Hit>()
+        for (i in 0 until arr.length()) {
+            val o = arr.optJSONObject(i) ?: continue
+            val url = o.optString("url")
+            if (!url.startsWith("http") || out.any { it.url == url }) continue
+            out += Hit(inline(o.optString("title")), url, inline(o.optString(snippetKey)).take(400))
+        }
+        return out
+    }
+
     private fun wikipedia(q: String): List<Hit> {
         val lang = Locale.getDefault().language.takeIf { it.length == 2 } ?: "en"
         val hits = wikipediaIn("en", q)
@@ -89,7 +178,7 @@ object Web {
     }
 
     private fun wikipediaIn(lang: String, q: String): List<Hit> {
-        val p = get("https://$lang.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=8&srsearch=" + enc(q), 500_000)
+        val p = request(Request("https://$lang.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=8&srsearch=" + enc(q), limit = 500_000))
         val arr = JSONObject(p.body).optJSONObject("query")?.optJSONArray("search") ?: return emptyList()
         return (0 until arr.length()).map { i ->
             val o = arr.getJSONObject(i)
@@ -101,7 +190,7 @@ object Web {
     fun fetch(url: String, maxChars: Int): ToolResult {
         val u = runCatching { URL(url.trim()) }.getOrNull() ?: return ToolResult(false, "Error: not a URL: $url")
         if (u.protocol != "http" && u.protocol != "https") return ToolResult(false, "Error: only http and https pages are read.")
-        val p = get(u.toString(), PAGE_LIMIT)
+        val p = request(Request(u.toString()))
         if (p.code >= 400) return ToolResult(false, "Error: HTTP ${p.code} from ${p.url}")
         val type = p.type.lowercase(Locale.ROOT)
         val (title, text) = when {
@@ -117,29 +206,50 @@ object Web {
         })
     }
 
-    /** A GET that follows redirects itself, refusing any hop to this device or its network. */
-    fun get(start: String, limit: Int): Page {
-        var url = URL(start)
+    /** A GET of [url], refusing this device and its network. */
+    fun get(url: String, limit: Int = PAGE_LIMIT): Page = request(Request(url, limit = limit))
+
+    /** A request that follows redirects itself, refusing any hop to this device or its network. */
+    fun request(r: Request): Page {
+        var url = URL(r.url)
+        var method = r.method
+        var body = r.body
         for (hop in 0..MAX_REDIRECTS) {
-            if (!isPublicHost(url.host)) throw IOException("${url.host} is on this device or the local network, which is not read")
+            if (url.protocol != "http" && url.protocol != "https") throw IOException("only http and https are fetched")
+            if (!(r.allowHost != null && url.host.equals(r.allowHost, ignoreCase = true)) && !isPublicHost(url.host)) {
+                throw IOException("${url.host} is on this device or the local network, which is not read")
+            }
+            if (r.hostAllowed != null && !r.hostAllowed.invoke(url.host)) throw IOException("${url.host} is not an approved host")
+            val sent = body
             val c = (url.openConnection() as HttpURLConnection).apply {
                 instanceFollowRedirects = false
                 connectTimeout = 10_000
                 readTimeout = 20_000
+                requestMethod = method
                 setRequestProperty("User-Agent", UA)
                 setRequestProperty("Accept", "text/html,application/xhtml+xml,application/json;q=0.9,text/plain;q=0.8,*/*;q=0.5")
                 setRequestProperty("Accept-Language", Locale.getDefault().toLanguageTag() + ",en;q=0.8")
+                r.headers.forEach { (k, v) -> setRequestProperty(k, v) }
+                if (sent != null) {
+                    doOutput = true
+                    setRequestProperty("Content-Type", r.contentType)
+                }
             }
             try {
+                if (sent != null) c.outputStream.use { it.write(sent.toByteArray(Charsets.UTF_8)) }
                 val code = c.responseCode
                 if (code in 300..399) {
                     val loc = c.getHeaderField("Location") ?: throw IOException("HTTP $code without a Location")
                     url = URL(url, loc)
+                    if (code != 307 && code != 308) {
+                        method = "GET"
+                        body = null
+                    }
                     continue
                 }
                 val type = c.contentType.orEmpty()
                 val stream = (if (code >= 400) c.errorStream else c.inputStream) ?: return Page(code, type, "", url.toString())
-                val bytes = stream.use { readCapped(it, limit) }
+                val bytes = stream.use { readCapped(it, r.limit) }
                 return Page(code, type, String(bytes, charsetOf(type, bytes)), url.toString())
             } finally {
                 c.disconnect()
