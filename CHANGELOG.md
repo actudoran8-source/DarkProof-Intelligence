@@ -23,6 +23,14 @@ Semantic Versioning.
   what is left is llama.cpp's read-ahead of the whole file at open (#777), and on Inkling the device's
   own 64-token graph from its expert cache (20 s) is the larger part.
 
+- **One rule settles every decision fixed at load** (#786). The device tier, the graph width, the
+  shared-memory device, the device cache in shared memory, the experts' copy and the draft each wrote
+  out "a side that failed to open loses; the other takes over only past the margin" for themselves.
+  They now call one function, `challenger_wins` (`bmoe/serving_side.h`), which `weigh_sides` uses too.
+  Plans are unchanged (the planner test's whole output is identical), except where both sides of a
+  decision have failed to open twice on a machine: the side in force now stands, where before each
+  decision picked one of its own.
+
 ## [0.51.1] - 2026-12-01
 
 ### Added
