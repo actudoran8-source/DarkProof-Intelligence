@@ -1,5 +1,6 @@
 #include "mcp.h"
 
+#include "mcp_http.h"
 #include "platform.h"
 
 #include <chrono>
@@ -42,20 +43,40 @@ std::vector<McpServerConfig> parse_mcp_config(const json & j, std::vector<std::s
         if (!cfg.is_object()) continue;
         McpServerConfig c;
         c.name = name;
-        const std::string command = cfg.value("command", std::string());
-        if (command.empty()) {
-            warnings.push_back(
-                "MCP server " + name +
-                (cfg.contains("url") ? " is remote (url): only stdio servers are started" : " has no command"));
+        const json & entry = cfg; // a structured binding may not be captured before C++20
+        const auto text = [&entry](const char * key) {
+            return entry.contains(key) && entry[key].is_string() ? entry[key].get<std::string>() : std::string();
+        };
+        const std::string command = text("command");
+        const std::string url = text("url");
+        if (command.empty() && url.empty()) {
+            warnings.push_back("MCP server " + name + " has no command");
             continue;
         }
-        c.command.push_back(command);
-        if (cfg.contains("args") && cfg["args"].is_array())
-            for (const json & a : cfg["args"])
-                if (a.is_string()) c.command.push_back(a.get<std::string>());
-        if (cfg.contains("env") && cfg["env"].is_object())
-            for (const auto & [k, v] : cfg["env"].items())
-                if (v.is_string()) c.env[k] = v.get<std::string>();
+        if (command.empty()) {
+            // DarkProof: over HTTP (mcp_http.h). Plain http only: the server has no TLS of its own,
+            // and the servers it is for run on this machine.
+            if (url.rfind("http://", 0) != 0) {
+                warnings.push_back("MCP server " + name +
+                                   " is remote (https url): only stdio servers and http servers on this machine are "
+                                   "spoken to");
+                continue;
+            }
+            c.url = url;
+            if (cfg.contains("headers") && cfg["headers"].is_object())
+                for (const auto & [k, v] : cfg["headers"].items())
+                    if (v.is_string()) c.headers[k] = v.get<std::string>();
+        } else {
+            c.command.push_back(command);
+            if (cfg.contains("args") && cfg["args"].is_array())
+                for (const json & a : cfg["args"])
+                    if (a.is_string()) c.command.push_back(a.get<std::string>());
+            if (cfg.contains("env") && cfg["env"].is_object())
+                for (const auto & [k, v] : cfg["env"].items())
+                    if (v.is_string()) c.env[k] = v.get<std::string>();
+        }
+        c.trusted = text("trust") == "read";
+        if (cfg.contains("prefix") && cfg["prefix"].is_boolean()) c.prefix = cfg["prefix"].get<bool>();
         c.cwd = cfg.value("cwd", std::string());
         c.timeout_ms = cfg.value("timeout_ms", k_mcp_call_timeout_ms);
         if (c.timeout_ms <= 0) c.timeout_ms = k_mcp_call_timeout_ms;
@@ -98,6 +119,8 @@ bool McpHub::ensure(Server & s, const std::function<bool()> & stopped) {
     std::unique_ptr<JsonRpcTransport> transport;
     if (start_) {
         transport = start_(s.config, err);
+    } else if (!s.config.url.empty()) {
+        transport = mcp_http_transport(s.config, err); // DarkProof: an HTTP server (mcp_http.h)
     } else if (auto p = platform::LineProcess::start(s.config.command, s.config.cwd, err, s.config.env)) {
         transport = std::make_unique<ProcessTransport>(std::move(p));
     }
@@ -153,6 +176,8 @@ bool McpHub::ensure(Server & s, const std::function<bool()> & stopped) {
             for (const json & t : res["tools"]) {
                 McpTool tool;
                 tool.server = s.config.name;
+                tool.trusted = s.config.trusted;
+                tool.prefix = s.config.prefix;
                 tool.name = t.value("name", "");
                 tool.description = t.value("description", "");
                 if (t.contains("inputSchema") && t["inputSchema"].is_object()) tool.input_schema = t["inputSchema"];
@@ -233,7 +258,7 @@ json McpHub::describe() {
         for (const McpTool & t : s->tools)
             tools.push_back({{"name", t.exposed_name()}, {"description", t.description}});
         json e{{"name", s->config.name},
-               {"command", s->config.command.empty() ? "" : s->config.command[0]},
+               {"command", s->config.command.empty() ? s->config.url : s->config.command[0]},
                {"state", s->failed                       ? "failed"
                          : (s->conn && s->conn->alive()) ? "running"
                                                          : "stopped"},

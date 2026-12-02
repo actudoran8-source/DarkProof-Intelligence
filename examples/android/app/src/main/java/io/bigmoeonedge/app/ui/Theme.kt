@@ -315,10 +315,11 @@ fun shellActionColors(): ButtonColors = ButtonDefaults.textButtonColors(contentC
 @Composable
 fun BrandMark(wordmark: Boolean = true, colour: Color = tokens.onShell) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(painterResource(R.drawable.ic_logo), contentDescription = "BigMoeOnEdge", tint = Color.Unspecified, modifier = Modifier.size(24.dp))
+        // DarkProof: the wordmark is the fork's; the chip stays until it has a logo of its own.
+        Icon(painterResource(R.drawable.ic_logo), contentDescription = "DarkProof Intelligence", tint = Color.Unspecified, modifier = Modifier.size(24.dp))
         if (wordmark) {
             Spacer(Modifier.width(8.dp))
-            Text("BigMoeOnEdge", fontFamily = UiFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = colour)
+            Text("DarkProof", fontFamily = UiFont, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = colour)
         }
     }
 }

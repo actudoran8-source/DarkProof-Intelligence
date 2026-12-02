@@ -20,6 +20,8 @@ object ItemReducer {
      * stream was joined mid-answer, or its `item` event is still on the way) starts it.
      */
     fun delta(items: List<ChatItem>, id: String, text: String?, reasoning: String?): List<ChatItem> {
+        // DarkProof: a tool card's delta carries only its arguments, which the card does not draw.
+        if (text == null && reasoning == null) return items
         val i = items.indexOfFirst { it.id == id }
         if (i < 0) {
             return items + ChatItem(id, ChatItem.KIND_ASSISTANT, text = text.orEmpty(), reasoning = reasoning.orEmpty(), streaming = true)

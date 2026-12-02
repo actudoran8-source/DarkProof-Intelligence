@@ -52,9 +52,67 @@ fun ItemView(
 ) {
     when (item.kind) {
         ChatItem.KIND_USER -> UserMessage(item, editable = !running)
-        ChatItem.KIND_ASSISTANT -> AssistantMessage(item, answerAgain = answerAgain, enabled = !running, figures, expectedTokS, nav)
+        // DarkProof: a round that only called tools leaves an empty answer; its cards say what it did.
+        ChatItem.KIND_ASSISTANT -> if (item.text.isNotEmpty() || item.reasoning.isNotEmpty() || item.streaming) {
+            AssistantMessage(item, answerAgain = answerAgain, enabled = !running, figures, expectedTokS, nav)
+        }
         ChatItem.KIND_NOTICE -> NoticeRow(item)
+        ChatItem.KIND_TOOL -> ToolRow(item)
         else -> {}
+    }
+}
+
+/**
+ * DarkProof: a tool call, as one quiet row: what it does (the server's title), whether it runs,
+ * worked or failed; a tap opens what it returned.
+ */
+@Composable
+private fun ToolRow(item: ChatItem) {
+    var open by rememberSaveable(item.id) { mutableStateOf(false) }
+    val icon = when (item.tool) {
+        "web_search" -> "🔎"
+        "web_fetch" -> "📄"
+        "device_info" -> "📱"
+        else -> "🛠"
+    }
+    val status = when (item.state) {
+        "composing", "running" -> "…"
+        "error" -> "failed"
+        "denied" -> "not done"
+        "waiting" -> "waiting for you"
+        else -> ""
+    }
+    Surface(color = tokens.surface2, shape = Corner, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp).animateContentSize()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().clickable(enabled = item.result.isNotEmpty()) { open = !open },
+            ) {
+                Text(icon, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    item.title.ifEmpty { item.tool }, style = MaterialTheme.typography.bodyMedium, color = tokens.text,
+                    maxLines = 2, modifier = Modifier.weight(1f),
+                )
+                if (status.isNotEmpty()) {
+                    Text(
+                        status, style = MaterialTheme.typography.labelMedium,
+                        color = if (item.state == "error") tokens.err else tokens.muted, modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+                if (item.result.isNotEmpty()) {
+                    Icon(
+                        if (open) Icons.Filled.KeyboardArrowDown else Icons.Filled.KeyboardArrowRight, null,
+                        tint = tokens.muted, modifier = Modifier.padding(start = 4.dp).size(18.dp),
+                    )
+                }
+            }
+            if (open) {
+                SelectionContainer {
+                    Text(item.result, style = MaterialTheme.typography.bodySmall, color = tokens.muted, modifier = Modifier.padding(top = 6.dp))
+                }
+            }
+        }
     }
 }
 

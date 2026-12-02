@@ -2142,7 +2142,10 @@ int run(int argc, char ** argv, const Embedding & embedding) {
             }
         }
     }
-    if (!o.chat_only && platform::can_run_commands()) {
+    // DarkProof: where no program may start (a phone) or the server runs plain chat only, the
+    // servers spoken to over http (mcp_http.h) are still read: the phone app's own tools.
+    const bool programs = !o.chat_only && platform::can_run_commands();
+    {
         // The MCP servers (docs/agent.md): an explicit file must exist; the default one may not.
         const std::string path = o.mcp_config.empty() ? (fs::u8path(data_dir) / "mcp.json").u8string() : o.mcp_config;
         std::error_code ec;
@@ -2154,6 +2157,16 @@ int run(int argc, char ** argv, const Embedding & embedding) {
                 servers = parse_mcp_config(json::parse(in), warnings);
             } catch (const std::exception & e) {
                 warnings.push_back(path + " does not parse: " + e.what());
+            }
+            if (!programs) {
+                std::vector<McpServerConfig> kept;
+                for (McpServerConfig & s : servers) {
+                    if (s.url.empty())
+                        warnings.push_back("MCP server " + s.name + " is a program, which this server may not start");
+                    else
+                        kept.push_back(std::move(s));
+                }
+                servers = std::move(kept);
             }
             for (const std::string & w : warnings)
                 std::fprintf(stderr, "warning: %s\n", w.c_str());

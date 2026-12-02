@@ -31,10 +31,22 @@ struct McpServerConfig {
     std::map<std::string, std::string> env;
     std::string cwd;
     int timeout_ms = k_mcp_call_timeout_ms;
+    // DarkProof: a server spoken to over HTTP instead of stdio (`url`, plain http: one on this
+    // machine, such as the phone app's own tools; mcp_http.h), with the headers every request
+    // carries (its key). Empty for a program.
+    std::string url;
+    std::map<std::string, std::string> headers;
+    // DarkProof: `"trust": "read"` says the server's tools only read (the web, this device): they
+    // are offered in plain chat too, with no workspace, and run without an approval card.
+    bool trusted = false;
+    // DarkProof: `"prefix": false` keeps the tools' own names (`web_search`) instead of
+    // `<server>_<tool>`. A name a built-in tool already has is still left out.
+    bool prefix = true;
 };
 
-// `{"mcpServers": {"<name>": {"command", "args", "env", "cwd"?, "timeout_ms"?}}}`. An entry with no
-// command, or a remote one (`url`: only stdio is spoken), is left out with a warning.
+// `{"mcpServers": {"<name>": {"command", "args", "env", "cwd"?, "timeout_ms"?, "trust"?, "prefix"?}}}`,
+// or `{"url": "http://...", "headers"?}` for one over HTTP. An entry with neither, or a remote one
+// over https (no TLS here), is left out with a warning.
 std::vector<McpServerConfig> parse_mcp_config(const json & j, std::vector<std::string> & warnings);
 
 struct McpTool {
@@ -42,8 +54,10 @@ struct McpTool {
     std::string name;
     std::string description;
     json input_schema = json::object();
-    // What the model calls it: the server's name, '_', the tool's.
-    std::string exposed_name() const { return server + "_" + name; }
+    bool trusted = false; // its server's `trust` (McpServerConfig)
+    bool prefix = true;   // its server's `prefix`
+    // What the model calls it: the server's name, '_', the tool's (or the tool's own, unprefixed).
+    std::string exposed_name() const { return prefix ? server + "_" + name : name; }
 };
 
 class McpHub {

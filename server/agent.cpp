@@ -108,6 +108,10 @@ std::string title_for(const std::string & tool, const json & a) {
     if (tool == "edit_file") return of("Edit ", arg(a, "path"));
     if (tool == "exec_shell_command") return of("Run ", short_text(arg(a, "command"), 60));
     if (tool == "use_skill") return of("Use the skill ", arg(a, "name"));
+    // DarkProof: the phone app's own tools (examples/android, tools/).
+    if (tool == "web_search") return of("Search the web for \"", short_text(arg(a, "query"), 60), "\"");
+    if (tool == "web_fetch") return of("Read ", short_text(arg(a, "url"), 80));
+    if (tool == "device_info") return "Check this device";
     return tool;
 }
 
@@ -400,7 +404,17 @@ std::string Agent::system_prompt(const json & conv, bool remote) const {
     // use, and bends every answer into a work report.
     const std::string own = conv.value("system", std::string());
     const std::string ws = remote ? std::string() : workspace_path(conv);
-    if (!d_.tools || ws.empty()) return own;
+    if (!d_.tools || ws.empty()) {
+        // DarkProof: plain chat with a trusted server's tools (the web, this device) says the date
+        // and when to use them, in as few tokens as will do: a phone prefills every one of them.
+        if (remote || tools_for(conv, remote).empty()) return own;
+        std::string s = "Today is " + today() +
+                        ". You can use tools: search the web and read pages for current events, recent facts or "
+                        "anything you are unsure of, and check this device when asked about it. Otherwise answer "
+                        "directly. When you use web pages, say which.";
+        if (!own.empty()) s += "\n\n" + own;
+        return s;
+    }
     // Short on purpose: every token here is prefilled on every new conversation, and a small model
     // follows a few plain rules better than many. What each tool does is in its own definition.
     std::string s = "You are a coding agent working for the person at this computer. Today is " + today() +
@@ -431,7 +445,24 @@ std::string Agent::system_prompt(const json & conv, bool remote) const {
 std::vector<ChatTool> Agent::tools_for(const json & conv, bool remote, std::map<std::string, McpTool> * mcp) const {
     const std::string ws = workspace_path(conv);
     const bool local_ws = !ws.empty() && !remote;
-    if (!d_.tools || !local_ws) return {}; // plain chat, as the system prompt says
+    // DarkProof: a trusted server's tools only read (the web, this device), so they are offered in
+    // plain chat too, chat-only included, to this machine's own requests; the rest is the agent's.
+    const bool agent = d_.tools && local_ws;
+    if (!agent) {
+        std::vector<ChatTool> out;
+        if (d_.mcp && !remote)
+            for (const McpTool & t : d_.mcp->tools()) {
+                if (!t.trusted) continue;
+                const std::string name = t.exposed_name();
+                bool taken = find_tool(name) != nullptr;
+                for (const ChatTool & c : out)
+                    taken = taken || c.name == name;
+                if (taken) continue;
+                out.push_back({name, t.description, t.input_schema.dump()});
+                if (mcp) (*mcp)[name] = t;
+            }
+        return out;
+    }
     const std::string mode = conv.value("mode", "ask");
     bool any_skill = false;
     for (const auto & [s, on] : skills(ws))
@@ -457,9 +488,10 @@ std::vector<ChatTool> Agent::tools_for(const json & conv, bool remote, std::map<
     }
     // An MCP server's tools, beside the built-in ones under the name `<server>_<tool>`: a name already
     // taken is left out, so a server cannot stand in for a built-in tool. Like a change, none is
-    // offered where it could only be refused.
-    if (d_.mcp && mode != "read_only") {
+    // offered where it could only be refused (a trusted server's, which only read, are).
+    if (d_.mcp) {
         for (const McpTool & t : d_.mcp->tools()) {
+            if (mode == "read_only" && !t.trusted) continue;
             const std::string name = t.exposed_name();
             bool taken = false;
             for (const ChatTool & c : out)
@@ -717,8 +749,10 @@ json Agent::run_tool(Run & run, const json & conv, const ChatToolCall & call, co
 
     const std::string ws = workspace_path(conv);
     const std::string mode = conv.value("mode", "ask");
+    // DarkProof: a trusted server's tool only reads: no approval card, and read-only mode allows it.
+    const bool trusted = is_mcp && mcp_tool->second.trusted;
     bool needs_approval = false;
-    if (is_mcp || spec->kind == Kind::Change) {
+    if (!trusted && (is_mcp || spec->kind == Kind::Change)) {
         const bool reads = call.name == "exec_shell_command" && is_read_only_command(arg(args, "command"));
         if (!reads && mode == "read_only")
             return finish("denied", "Refused: this conversation is read-only, so nothing may be changed. Say what you "

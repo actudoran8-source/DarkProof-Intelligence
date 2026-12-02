@@ -107,6 +107,7 @@ add_library(bmoe_server_core STATIC
     connect.cpp
     json_rpc.cpp
     mcp.cpp
+    mcp_http.cpp
     feed.cpp
     backend_packs.cpp
     update_service.cpp
@@ -115,6 +116,8 @@ add_library(bmoe_server_core STATIC
 )
 # The platform's calendar time (platform.h) for the schedule and the backups' stamps.
 target_link_libraries(bmoe_server_core PUBLIC bmoe_core PRIVATE bmoe_monocypher bmoe_server_platform)
+# DarkProof: the MCP client's HTTP transport (mcp_http.cpp) posts with cpp-httplib.
+target_link_libraries(bmoe_server_core PRIVATE cpp-httplib)
 target_include_directories(bmoe_server_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 # The vendored libraries (cpp-httplib, nlohmann/json) as system headers: upstream's code, upstream's
 # warnings.

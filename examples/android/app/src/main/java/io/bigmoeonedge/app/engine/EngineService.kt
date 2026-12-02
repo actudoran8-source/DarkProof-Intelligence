@@ -12,6 +12,7 @@ import android.system.Os
 import android.util.Log
 import io.bigmoeonedge.app.data.AppPrefs
 import io.bigmoeonedge.app.data.ModelManager
+import io.bigmoeonedge.app.tools.ToolServer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -60,6 +61,9 @@ class ServerProcess(private val ctx: Context) {
     ) {
         val nativeDir = ctx.applicationInfo.nativeLibraryDir
         val dataDir = dataDir(ctx)
+        // DarkProof: the app's own tools (web search, a page read, the device), named in the
+        // data directory's mcp.json, which the server reads at its start (tools/ToolServer.kt).
+        ToolServer.ensure(ctx, dataDir)
         // An earlier run's file would name a port that may be another program's by now.
         val portFile = ListenPort.file(ctx).apply { delete() }
         val argv = mutableListOf(
@@ -323,7 +327,7 @@ class EngineService : Service() {
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(NotificationChannel(CHANNEL, "Engine", NotificationManager.IMPORTANCE_LOW))
         return Notification.Builder(this, CHANNEL)
-            .setContentTitle("BigMoeOnEdge")
+            .setContentTitle("DarkProof Intelligence")
             .setContentText(text)
             .setSmallIcon(android.R.drawable.stat_sys_download)
             .setOngoing(true)

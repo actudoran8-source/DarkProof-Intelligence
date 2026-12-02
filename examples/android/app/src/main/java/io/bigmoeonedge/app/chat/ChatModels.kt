@@ -26,11 +26,18 @@ data class ChatItem(
     val level: String = "",
     /** The images a user item carries, as the data URLs they were sent as. */
     val images: List<String> = emptyList(),
+    /** DarkProof: a tool item's tool, its title as the server words it, and its state
+     *  (composing, running, waiting, done, error, denied); its result, for the card that opens. */
+    val tool: String = "",
+    val title: String = "",
+    val state: String = "",
+    val result: String = "",
 ) {
     companion object {
         const val KIND_USER = "user"
         const val KIND_ASSISTANT = "assistant"
         const val KIND_NOTICE = "notice"
+        const val KIND_TOOL = "tool"
 
         fun of(o: JSONObject): ChatItem = ChatItem(
             id = o.optString("id"),
@@ -40,6 +47,10 @@ data class ChatItem(
             streaming = o.optBoolean("streaming", false),
             level = o.str("level"),
             images = strings(o.optJSONArray("images")),
+            tool = o.str("tool"),
+            title = o.str("title"),
+            state = o.str("state"),
+            result = o.str("result"),
         )
 
         private fun strings(a: JSONArray?): List<String> =
