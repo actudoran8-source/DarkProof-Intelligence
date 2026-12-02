@@ -59,6 +59,15 @@ Semantic Versioning.
 
 ### Fixed
 
+- **A card with a device expert cache no longer aborts on a long prompt when `--auto` drafts with the
+  model's own MTP head.** The plan priced the head at the tensors that mark it (`nextn.*`, 8 MiB for
+  Qwen3.6-35B) where llama.cpp loads its whole block, attention and experts, beside the target (~575
+  MiB), so the cache it gave up for the head was ~380 MiB short. On a rented 16 GB card the load the
+  plan armed the head on aborted in cuBLAS ("the requested functionality is not supported") on a
+  4612-token prompt, in 0.51.1 as in this release's candidate; a head typed with `--mtp` was sized
+  right, as the fitter places it. `ModelProfile::mtp_block_bytes` is now its whole block, and a gate
+  holds it to the file.
+
 - **The device answer check reads a model larger than the memory as the stream does** (#792). Before
   a load serves a model from a device, it compares the device's answers with a reference on the cores.
   That reference was the same file loaded whole and mapped, so for a model larger than the memory the
