@@ -49,6 +49,9 @@ android {
     namespace 'io.bigmoeonedge.app'
     // 36: the minimum the Markdown renderer declares (compileSdk only; targetSdk is unchanged).
     compileSdk 36
+    // DarkProof: name the NDK the engine is built with (scripts/build-android.ps1, r27c) so AGP can
+    // strip the native libraries (about 128 MB -> about 50 MB APK).
+    ndkVersion '27.2.12479018'
 
     signingConfigs {
         if (keystorePropsFile.exists()) {
@@ -62,7 +65,8 @@ android {
     }
 
     defaultConfig {
-        applicationId 'io.bigmoeonedge.example'
+        // DarkProof Intelligence: its own id, so it installs beside upstream's BigMoeOnEdge.
+        applicationId 'com.darkproof.intelligence'
         minSdk 29
         targetSdk 34
         versionCode 93
