@@ -9,6 +9,7 @@ import io.bigmoeonedge.app.data.Tone
 import io.bigmoeonedge.app.data.fitTone
 import io.bigmoeonedge.app.data.hfStep
 import io.bigmoeonedge.app.data.libraryRows
+import io.bigmoeonedge.app.data.visionFileMissing
 import io.bigmoeonedge.app.engine.ModelsList
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -107,5 +108,30 @@ class LibraryRowsTest {
         assertEquals(1, hfStep(listed = true, chosen = false, checked = false, added = false))
         assertEquals(2, hfStep(listed = true, chosen = true, checked = false, added = false))
         assertEquals(3, hfStep(listed = true, chosen = true, checked = true, added = false))
+    }
+
+    @Test
+    fun aModelWithoutTheProjectorItsEntryListsOffersImageReading() {
+        fun listing(projector: String) = ModelsList.of(
+            JSONObject(
+                """{"models_dir":"/app/models","scan_dirs":[],"local":[
+                     {"name":"q.gguf","path":"/app/models/q.gguf","dir":"/app/models","bytes":5,"shards":1,"files":["/app/models/q.gguf"],
+                      "role":"model","complete":true,"projector":"$projector"}
+                   ],"catalog":[
+                     {"id":"q","title":"Q","file":"q.gguf","bytes":6,"files":[${file("q.gguf")},${file("mmproj-q.gguf")}],"status":"available"},
+                     {"id":"p","title":"Plain","file":"p.gguf","bytes":5,"files":[${file("p.gguf")}],"status":"available"}
+                   ]}""",
+            ),
+        )
+        val without = listing("")
+        val rows = libraryRows(without, without.local, emptySet(), loadedPath = null)
+        assertEquals(RowState.ON_DEVICE, rows[0].state)
+        assertEquals("mmproj-q.gguf", visionFileMissing(rows[0])?.name)
+        assertEquals("", without.local[0].projector)
+        // Nothing to offer: a suggestion not on the phone, or an entry with no projector listed.
+        assertNull(visionFileMissing(rows.first { it.key == "catalog:p" }))
+        val with = listing("mmproj-q.gguf")
+        assertEquals("mmproj-q.gguf", with.local[0].projector)
+        assertNull(visionFileMissing(libraryRows(with, with.local, emptySet(), loadedPath = "/app/models/q.gguf")[0]))
     }
 }

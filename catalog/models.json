@@ -28,11 +28,14 @@
       "id": "qwen3.6-35b-a3b-q4_k_m",
       "title": "Qwen3.6-35B-A3B",
       "quant": "Q4_K_M",
-      "blurb": "3B active of 35B. Hybrid attention/SSM, comfortably past RAM. The published numbers use this one.",
+      "blurb": "3B active of 35B. Hybrid attention/SSM, comfortably past RAM. The published numbers use this one. Reads images: its vision projector comes with it.",
       "files": [
         {"name": "Qwen3.6-35B-A3B-Q4_K_M.gguf", "bytes": 20419565568,
          "sha256": "671e47e0ec53c665d048b98c3ecbfd5236b5ca9c3e02ed19fc8f81f7b85140c7",
-         "url": "https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF/resolve/7878dc9a905c7c9379e5e8d6a1aa9affdd6839c5/Qwen3.6-35B-A3B-Q4_K_M.gguf?download=true"}
+         "url": "https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF/resolve/7878dc9a905c7c9379e5e8d6a1aa9affdd6839c5/Qwen3.6-35B-A3B-Q4_K_M.gguf?download=true"},
+        {"name": "mmproj-Qwen3.6-35B-A3B-Q8_0.gguf", "bytes": 614194304,
+         "sha256": "904cbf8c8e876220066ab3bf676c7efa40f3da372276fdaf8b01d2fb2a37a51d",
+         "url": "https://huggingface.co/ggml-org/Qwen3.6-35B-A3B-GGUF/resolve/7878dc9a905c7c9379e5e8d6a1aa9affdd6839c5/mmproj-Qwen3.6-35B-A3B-Q8_0.gguf?download=true"}
       ]
     },
     {
@@ -50,14 +53,17 @@
       "id": "qwen3.8-flash-next-q2_k",
       "title": "Qwen3.8-Flash-Next",
       "quant": "Q2_K",
-      "blurb": "Far past the RAM of most machines: the experts stream from storage. Two files.",
+      "blurb": "Far past the RAM of most machines: the experts stream from storage. Two model files. Reads images: its vision projector comes with it.",
       "files": [
         {"name": "Qwen3.8-Flash-Next-Q2_K-00001-of-00002.gguf", "bytes": 10945856,
          "sha256": "c6889865707a9a7ab1da0d177b7b0751e8c8d1fb1dae1f8a81577b7e2d23d550",
          "url": "https://huggingface.co/ggml-org/Qwen3.8-Flash-Next-GGUF/resolve/a3e717e66206086bffa2be26abbbf22e84e93f36/Qwen3.8-Flash-Next-Q2_K-00001-of-00002.gguf?download=true"},
         {"name": "Qwen3.8-Flash-Next-Q2_K-00002-of-00002.gguf", "bytes": 83117822784,
          "sha256": "75d1ead63e5f911b5ea6b5dc35280af8707772cc490991c528c1df5301636420",
-         "url": "https://huggingface.co/ggml-org/Qwen3.8-Flash-Next-GGUF/resolve/a3e717e66206086bffa2be26abbbf22e84e93f36/Qwen3.8-Flash-Next-Q2_K-00002-of-00002.gguf?download=true"}
+         "url": "https://huggingface.co/ggml-org/Qwen3.8-Flash-Next-GGUF/resolve/a3e717e66206086bffa2be26abbbf22e84e93f36/Qwen3.8-Flash-Next-Q2_K-00002-of-00002.gguf?download=true"},
+        {"name": "mmproj-Qwen3.8-Flash-Next-Q8_0.gguf", "bytes": 616703104,
+         "sha256": "b2e9b5e4a44c107f8867e67dbf09b607fd99ae33c1a97a60a6720aeb252a9dad",
+         "url": "https://huggingface.co/ggml-org/Qwen3.8-Flash-Next-GGUF/resolve/a3e717e66206086bffa2be26abbbf22e84e93f36/mmproj-Qwen3.8-Flash-Next-Q8_0.gguf?download=true"}
       ]
     },
     {

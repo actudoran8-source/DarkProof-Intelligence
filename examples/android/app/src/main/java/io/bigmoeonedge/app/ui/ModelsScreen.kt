@@ -40,6 +40,7 @@ import io.bigmoeonedge.app.data.SafImport
 import io.bigmoeonedge.app.data.gbLabel
 import io.bigmoeonedge.app.data.libraryRows
 import io.bigmoeonedge.app.data.resumeLabel
+import io.bigmoeonedge.app.data.visionFileMissing
 import io.bigmoeonedge.app.engine.Engine
 import io.bigmoeonedge.app.engine.LocalModel
 import kotlinx.coroutines.Dispatchers
@@ -410,6 +411,7 @@ private fun ModelRow(
                 m?.arch?.ifEmpty { null },
                 // How it runs is the header's to say: nothing while shards are missing or it is unread.
                 m?.takeIf { it.complete && it.arch.isNotEmpty() }?.let { if (it.streamable) "streams" else "not a MoE this build streams" },
+                m?.projector?.ifEmpty { null }?.let { "reads images" },
                 m?.takeIf { r.state == RowState.INCOMPLETE || r.state == RowState.PARTIAL }?.let { "${it.files.size} of ${it.shards} shards here" }
                     ?: m?.shards?.takeIf { it > 1 }?.let { "$it shards" },
                 m?.name?.takeIf { it != r.title },
@@ -445,6 +447,11 @@ private fun ModelRow(
             }
             if (onDelete != null && r.state != RowState.LOADED && r.state != RowState.DOWNLOADING) {
                 TextButton(shape = Corner, onClick = onDelete) { Text("Delete", color = MaterialTheme.colorScheme.error) }
+            }
+            // DarkProof: a model on the phone whose catalog entry has a vision projector it lacks
+            // (downloaded before the entry listed one): fetch just that file; the next load reads images.
+            visionFileMissing(r)?.let { vf ->
+                TextButton(shape = Corner, onClick = { onDownload(e!!) }) { Text("Add image reading (${gbLabel(vf.bytes)})") }
             }
             if (e != null && e.added && r.state != RowState.DOWNLOADING) {
                 TextButton(shape = Corner, onClick = { onForget(e) }) { Text("Forget") }

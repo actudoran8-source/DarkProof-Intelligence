@@ -73,6 +73,8 @@ where the change is made.
 | `examples/android/app/src/main/res/*` (launcher icon, logo, colors) | DarkProof's own icon and mark |
 | `scripts/build-android.ps1` | `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` (16 KB pages) |
 | `darkproof/` | New: tool catalog (`tools/`), store assets and documents (`store/`) |
+| `catalog/models.json` | Qwen3.6-35B-A3B and Qwen3.8-Flash-Next come with their vision projectors (`mmproj-…-Q8_0.gguf`) |
+| `examples/android/app/src/main/java/io/bigmoeonedge/app/data/Library.kt`, `ui/ModelsScreen.kt`, `engine/Engine.kt` | "reads images" on a model with its projector; "Add image reading" fetches a missing one |
 
 ## Branches
 

@@ -208,6 +208,8 @@ data class LocalModel(
     val complete: Boolean,
     /** What the header says it is for: "model", "projector", "draft", "other"; "" when unreadable (data/FileRole.kt). */
     val role: String = "",
+    /** DarkProof: the projector the server found beside it (file name), "" when none: with one, it reads images. */
+    val projector: String = "",
 )
 
 /** `GET /api/models`: the server's directories, and the catalog with the server's view of each entry. */
@@ -239,6 +241,7 @@ data class ModelsList(
                         streamable = m.optBoolean("streamable", false),
                         complete = m.optBoolean("complete", true),
                         role = m.optString("role", ""),
+                        projector = m.optString("projector", ""),
                     )
                 }
             }.orEmpty()

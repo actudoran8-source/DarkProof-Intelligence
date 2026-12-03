@@ -58,6 +58,7 @@ gives the same on-device model eyes and hands, without giving up privacy or cont
 | **Settings › Tools**: turn each tool on/off, pick the search provider, inspect or delete tools, takes effect on the next message with no restart | ✅ | ❌ |
 | **Tool cards in the chat**: see every search and tool call, tap to read exactly what it returned | ✅ | ❌ |
 | **Report button on every answer** (required by Google Play for AI apps) | ✅ | ❌ |
+| **Sees images out of the box**: Qwen3.6 and Qwen3.8-Flash-Next download with their vision file; one tap adds it to a model you already have | ✅ | add the file by hand |
 | **Built for Google Play**: target SDK 36 (Android 16), 16 KB page-aligned native libraries, edge-to-edge layout, release signing, privacy policy, Data safety and content-rating answers | ✅ | ❌ |
 | Installs **side by side** with BigMoeOnEdge (its own app id, `com.darkproof.intelligence`) | ✅ | n/a |
 
@@ -111,6 +112,14 @@ Every one of those calls appears as a card in the chat that you can open.
   private or local addresses, checked on every redirect hop. Each run is limited to 8 requests
   and 25 seconds, and a runaway loop is stopped. All of this is covered by unit tests that try
   to escape.
+
+### 📷 Vision
+- Attach photos or take one with the camera (up to 8 per message) and ask about them: read a
+  label, a sign or a document, identify a plant, describe a scene. Works offline.
+- Qwen3.6-35B-A3B and Qwen3.8-Flash-Next download together with their vision projector. A model
+  already on the phone without it shows **Add image reading (0.6 GB)**, which fetches just that file.
+- On the phone each image takes a while to read (a few minutes on CPU); smaller or cropped photos
+  are faster.
 
 ### 🛡️ Privacy and safety
 - The model runs **on the phone**. Nothing you type is sent anywhere unless a tool you enabled

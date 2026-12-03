@@ -122,6 +122,19 @@ fun runningTransfers(
     return entries + strays
 }
 
+/**
+ * DarkProof: the vision projector a row's catalog entry lists and the model on the phone lacks, or
+ * null. A model downloaded before its entry listed one shows "Add image reading", which downloads
+ * the entry again: files already whole are skipped, so only the projector is fetched.
+ */
+fun visionFileMissing(r: LibraryRow): CatalogFile? {
+    val m = r.local ?: return null
+    val e = r.entry ?: return null
+    if (r.state != RowState.ON_DEVICE && r.state != RowState.LOADED) return null
+    if (m.projector.isNotEmpty()) return null
+    return e.files.firstOrNull { it.name.startsWith("mmproj", ignoreCase = true) }
+}
+
 /** A verdict's colour, from the code the server sent (`verdict.fit`); the words are the server's. */
 enum class Tone { OK, WARN, ERR, NONE }
 
