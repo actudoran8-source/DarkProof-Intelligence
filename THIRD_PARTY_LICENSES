@@ -30,6 +30,10 @@ own license, reproduced here as those licenses require.
 - Hanken Grotesk and JetBrains Mono: the fonts of the web UI (ui/public/fonts) and of the Android
   and iOS apps, each with its licence file. SIL Open Font License, Version 1.1.
 - Pixelify Sans: docs/assets/fonts, with its licence file. SIL Open Font License, Version 1.1.
+- Mozilla Rhino 1.7.15 (org.mozilla:rhino, a Gradle dependency, unmodified): the JavaScript engine
+  that runs the tools the model creates or installs in DarkProof's Android app. Mozilla Public
+  License 2.0 (https://mozilla.org/MPL/2.0/). Its Source Code Form is available at
+  https://github.com/mozilla/rhino/tree/Rhino1_7_15_Release.
 - The NVIDIA CUDA runtime and cuBLAS (libcudart, libcublas, libcublasLt; cudart64_12, cublas64_12
   and cublasLt64_12 on Windows), in the x86_64 Linux and Windows CUDA packs beside the CUDA
   backend module that links them. Redistributed as the NVIDIA CUDA Toolkit End User License
