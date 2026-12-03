@@ -18,6 +18,13 @@ phone, and can even write new tools for itself, each one shown to you and run in
 No account, no cloud model, no subscription. The model runs on your phone; your chats stay on
 your phone.
 
+**Why it exists.** DarkProof was made to give local LLMs extra abilities. Think of it as
+*"DarkProofing"*: when the internet is out of reach or the power has gone down, and you still need to
+ask a question or get a task done, you have an intelligence backup in your pocket. It's like a
+prepper's knowledge base with extra abilities: one that can *use* the knowledge. Online, it
+searches the web and calls its tools; offline, the model and everything it knows keep working on
+the phone alone.
+
 <p align="center">
   <a href="https://github.com/actudoran8-source/DarkProof-Intelligence/releases/latest/download/DarkProof-Intelligence.apk"><img src="https://img.shields.io/badge/Download-latest%20APK-2ea44f?style=for-the-badge&logo=android&logoColor=white" height="44" alt="Download latest APK"></a>
   <br>
