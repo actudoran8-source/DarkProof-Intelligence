@@ -660,6 +660,7 @@ object Engine {
     private suspend fun refreshStatic() {
         catching { ParamSpec.parse(api.params()) }.onSuccess { p -> _state.update { it.copy(params = p) } }
         catching { ConfigState.of(api.config()) }.onSuccess { c -> _state.update { it.copy(config = c) } }
+        syncImageDetail()
         refreshModels()
         refreshPlan()
     }
@@ -761,6 +762,25 @@ object Engine {
                 ConfigState.of(api.updateConfig(v, reset)).also { c -> _state.update { it.copy(config = c) } }
             }
         }
+
+    /**
+     * DarkProof: the engine's image-token cap made the person's [ImageDetail] (default Normal, 512).
+     * Without one the projector's own cap holds, and a camera photo becomes thousands of tokens that
+     * a phone's CPU prefills for an hour. Run on every engine start and on a change in Settings; the
+     * key is session-scoped, so a loaded model takes it at its next load (Settings offers Reload).
+     */
+    private suspend fun syncImageDetail() {
+        val ctx = appContext ?: return
+        val want = io.bigmoeonedge.app.chat.ImageDetailPrefs.get(ctx).maxTokens
+        val have = (_state.value.config?.value("image-max-tokens") as? Number)?.toInt()
+        if (have != null && have == want) return
+        setConfig(mapOf("image-max-tokens" to want))
+    }
+
+    /** DarkProof: Settings changed the image detail: tell the engine now. */
+    fun applyImageDetail() {
+        scope.launch { if (_state.value.serverUp) syncImageDetail() }
+    }
 
     suspend fun setAutoPlan(on: Boolean): Result<ConfigState> = withContext(Dispatchers.IO) {
         catching { ConfigState.of(api.updateConfig(JSONObject(), emptyList(), on)).also { c -> _state.update { it.copy(config = c) } } }

@@ -57,6 +57,7 @@ private const val APP_SECTION = " app"
 private const val SHARE_SECTION = " share"
 private const val LOOK_SECTION = " appearance"
 private const val TOOLS_SECTION = " tools" // DarkProof
+private const val IMAGES_SECTION = " images" // DarkProof
 private const val MINE_SECTION = " mine"
 private const val ADVANCED_SECTION = " advanced"
 private fun advancedCard(group: String) = " advanced:$group"
@@ -135,6 +136,9 @@ fun SettingsScreen(modifier: Modifier = Modifier, target: String = "", onLanded:
             // DarkProof: what the model may use (the web, this phone, its own tools).
             val toolsOpen = openCards[TOOLS_SECTION] == true
             ToolsSection(toolsOpen) { openCards = openCards + (TOOLS_SECTION to !toolsOpen) }
+            // DarkProof: how much of a photo the model reads (image tokens, and the size it is sent at).
+            val imagesOpen = openCards[IMAGES_SECTION] == true
+            ImagesSection(imagesOpen) { openCards = openCards + (IMAGES_SECTION to !imagesOpen) }
             val lookOpen = openCards[LOOK_SECTION] == true
             FoldCard("Appearance", "", lookOpen, onToggle = { openCards = openCards + (LOOK_SECTION to !lookOpen) }) {
                 Appearance()

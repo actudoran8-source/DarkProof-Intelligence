@@ -52,6 +52,8 @@ import io.bigmoeonedge.app.R
 import io.bigmoeonedge.app.chat.Chat
 import io.bigmoeonedge.app.chat.ConversationSummary
 import io.bigmoeonedge.app.chat.ImageAttachments
+import io.bigmoeonedge.app.chat.ImageDetailPrefs
+import io.bigmoeonedge.app.chat.ImageShrink
 import io.bigmoeonedge.app.chat.ItemReducer
 import io.bigmoeonedge.app.chat.ConversationStatus
 import io.bigmoeonedge.app.chat.Prefill
@@ -529,9 +531,14 @@ private fun Composer() {
                 }
                 val (mime, bytes) = withContext(Dispatchers.IO) {
                     val mime = ctx.contentResolver.getType(uri)
-                    val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.use { readUpTo(it, ImageAttachments.MAX_BYTES + 1) } }.getOrNull()
+                    // DarkProof: sent at the size Settings > Images asks for (a camera photo is shrunk
+                    // and turned upright here), so a larger original may be read before it is.
+                    val longSide = ImageDetailPrefs.get(ctx).longSide
+                    val limit = if (longSide > 0) 3 * ImageAttachments.MAX_BYTES else ImageAttachments.MAX_BYTES
+                    val raw = runCatching { ctx.contentResolver.openInputStream(uri)?.use { readUpTo(it, limit + 1) } }.getOrNull()
                     if (deleteAfter) runCatching { ctx.contentResolver.delete(uri, null, null) }
-                    mime to bytes
+                    if (raw == null || raw.size > limit || mime?.startsWith("image/") != true) mime to raw
+                    else ImageShrink.shrink(mime, raw, longSide)
                 }
                 val why = if (bytes == null) "The image could not be read" else ImageAttachments.accept(mime, bytes.size.toLong(), images.size)
                 if (why != null) {

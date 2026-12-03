@@ -72,8 +72,8 @@ android {
         targetSdk 36
         // DarkProof: its own version line; the engine's version is shown apart (Settings). Above
         // upstream's 93 so a test phone's earlier build updates in place.
-        versionCode 101
-        versionName '1.0.0-beta.2'
+        versionCode 102
+        versionName '1.0.0-beta.3'
         buildConfigField 'String', 'GIT_SHA', "\"${gitSha}\""
         // DarkProof: where Report sends a flagged answer (ui/ReportDialog.kt). A Google Form's
         // formResponse URL and its four entry ids (reason, note, answer, app+model), comma-separated;

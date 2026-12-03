@@ -75,6 +75,7 @@ where the change is made.
 | `darkproof/` | New: tool catalog (`tools/`), store assets and documents (`store/`) |
 | `catalog/models.json` | Qwen3.6-35B-A3B and Qwen3.8-Flash-Next come with their vision projectors (`mmproj-…-Q8_0.gguf`) |
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/data/Library.kt`, `ui/ModelsScreen.kt`, `engine/Engine.kt` | "reads images" on a model with its projector; "Add image reading" fetches a missing one |
+| `chat/ImageDetail.kt`, `chat/ImageShrink.kt`, `ui/ImageSettings.kt`, `ui/ChatScreen.kt`, `engine/Engine.kt` | Settings > Images: image-token cap (default 512, synced to the engine on every start) and photos shrunk/rotated before sending |
 
 ## Branches
 

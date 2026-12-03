@@ -118,8 +118,11 @@ Every one of those calls appears as a card in the chat that you can open.
   label, a sign or a document, identify a plant, describe a scene. Works offline.
 - Qwen3.6-35B-A3B and Qwen3.8-Flash-Next download together with their vision projector. A model
   already on the phone without it shows **Add image reading (0.6 GB)**, which fetches just that file.
-- On the phone each image takes a while to read (a few minutes on CPU); smaller or cropped photos
-  are faster.
+- On the phone each image takes a while to read. **Settings › Images** sets how much of a photo
+  the model reads: **Fast** (≈256 image tokens, photo sent at 768 px), **Normal** (≈512, 1024 px,
+  the default), **Detailed** (≈1024, 1536 px) or **Full** (the model's maximum, photo as taken).
+  Photos are shrunk and turned upright on the phone before they are sent. A camera photo answered
+  in under 2 minutes on Fast; with no limit it took over 12.
 
 ### 🛡️ Privacy and safety
 - The model runs **on the phone**. Nothing you type is sent anywhere unless a tool you enabled
