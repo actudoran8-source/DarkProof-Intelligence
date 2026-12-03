@@ -24,7 +24,26 @@ The engine (`bmoe-server`) may not start programs on Android, and upstream's pho
    - `web_fetch`: a page as plain text (main content, no scripts/menus), redirects followed by hand
      so no hop reaches the phone or its local network.
    - `device_info`: model, chip, Android, memory, storage, battery, thermal, network, time.
-3. **Chat UI:** tool calls show as cards (🔎 / 📄 / 📱) that open to what the tool returned.
+3. **Chat UI:** tool calls show as cards (🔎 📄 📱 📍 📅 📋 🧩) that open to what the tool returned.
+4. **Settings > Tools:** a master switch; web search on/off with the provider (DuckDuckGo default, or
+   Brave Search / Tavily with the person's key, or their own SearXNG); device info; location,
+   calendar (read-only) and clipboard, each off until switched on (asking Android's permission).
+   The engine re-lists the app's tools every round, so a switch applies to the next message.
+5. **Tools the model adds** (`tools/Scripts.kt`, `tools/CustomTools.kt`): `create_tool` (the model
+   writes JavaScript), `install_tool` (a JSON definition from a URL) and `tool_catalog` (the
+   project's catalog, `darkproof/tools/`). Each new or changed tool is shown to the person with its
+   code and the hosts it may reach, and saved only on Allow. It runs in Rhino with no Java/Android
+   access (class shutter, safe standard objects), may call only its approved hosts (every redirect
+   hop checked, public addresses only), at most 8 requests and 25 s per run.
+6. **Report:** every answer has Report (reason + note), kept on the phone and sent to a form once
+   `REPORT_FORM_URL`/`REPORT_FORM_FIELDS` (or `REPORT_EMAIL`) are set in `app/build.gradle`.
+
+## Release
+
+- Version 1.0.0-beta.1 (versionCode 100), targetSdk 36, native libraries 16 KB-aligned.
+- Release builds are signed with the upload key in `C:\Users\Alex\DarkProof-keys` through
+  `examples/android/keystore.properties` (both outside git). Debug builds keep the debug key.
+- Store texts, privacy policy, Data safety and content-rating notes: `darkproof/store/`.
 
 ## Changes from upstream
 
@@ -46,6 +65,14 @@ where the change is made.
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/ChatItems.kt` | Tool cards; empty tool-call rounds not drawn |
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/Theme.kt` | Wordmark "DarkProof" |
 | `examples/android/app/src/test/java/io/bigmoeonedge/app/tools/WebToolsTest.kt` | New: parser and protocol tests |
+| `examples/android/app/src/test/java/io/bigmoeonedge/app/tools/ScriptToolsTest.kt` | New: sandbox, validation, catalog and provider tests |
+| `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/ToolsSettings.kt`, `ReportDialog.kt`, `data/Reports.kt` | New: Settings > Tools, tool approval dialog, Report |
+| `examples/android/app/src/main/java/io/bigmoeonedge/app/MainActivity.kt` | Tool approval dialog over every screen; edge-to-edge insets (targetSdk 36) |
+| `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/SettingsScreen.kt` | Tools section; app and engine version line |
+| `examples/android/app/src/main/AndroidManifest.xml` | Location and calendar permissions (asked when the person enables those tools) |
+| `examples/android/app/src/main/res/*` (launcher icon, logo, colors) | DarkProof's own icon and mark |
+| `scripts/build-android.ps1` | `ANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON` (16 KB pages) |
+| `darkproof/` | New: tool catalog (`tools/`), store assets and documents (`store/`) |
 
 ## Branches
 
@@ -55,12 +82,12 @@ where the change is made.
 
 ## Roadmap
 
-1. Rebrand and own signing key; build and install on a test phone. *(done, debug build)*
-2. Web search, page reading and device info in plain chat. *(done: see above)*
-3. Settings: tools on/off, search provider choice (DuckDuckGo, Brave/Tavily key, own SearXNG).
-4. More phone tools behind runtime permissions: location, calendar, clipboard, camera/photos.
-5. Self-made and downloaded tools: sandboxed JavaScript or declarative HTTP-API tools with a
-   permission manifest, one-time approval, versioning and a signed catalog.
-6. Google Play release: target SDK bump, release signing, privacy policy, data-safety form,
-   in-app reporting of AI output, a catalog without uncensored models, closed test (12 testers,
-   14 days).
+1. Rebrand and own signing key; build and install on a test phone. *(done)*
+2. Web search, page reading and device info in plain chat. *(done)*
+3. Settings: tools on/off, search provider choice (DuckDuckGo, Brave/Tavily key, own SearXNG). *(done)*
+4. More phone tools behind runtime permissions: location, calendar, clipboard. *(done; photos: the
+   chat's existing attach/camera, for a model with a vision projector)*
+5. Self-made and downloaded tools: sandboxed JavaScript with approved hosts, approval dialog,
+   catalog. *(done; signing the catalog is still open)*
+6. Google Play release: target SDK, 16 KB pages, release signing, Report, privacy policy, store
+   texts *(done)*; developer account, report form, closed test (12 testers, 14 days) *(the person's)*.

@@ -9,6 +9,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Email
@@ -119,6 +124,11 @@ private fun Root() {
     // switches screens mid-sentence: the bars step aside and come back when the keyboard goes.
     val typing = rememberImeVisible()
     Scaffold(
+        // DarkProof: with targetSdk 36 the window is edge-to-edge. Each screen's own top bar pads for
+        // the status bar, so the root adds none on top; at the bottom the bar covers the navigation
+        // bar, or (bar hidden while typing) the content stops above it. What the root padded is
+        // consumed, so a screen's own Scaffold and the composer's imePadding don't add it again.
+        contentWindowInsets = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom),
         bottomBar = {
             // The status line sits on every screen, above the bar a thumb reaches: one place, one look.
             if (!typing) Column {
@@ -137,7 +147,7 @@ private fun Root() {
             }
         },
     ) { padding ->
-        val m = Modifier.padding(padding)
+        val m = Modifier.padding(padding).consumeWindowInsets(padding)
         when (screen) {
             Screen.CHAT -> ChatScreen(
                 m,
