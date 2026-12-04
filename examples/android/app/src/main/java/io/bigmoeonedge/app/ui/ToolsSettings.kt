@@ -62,6 +62,9 @@ fun ToolsSection(open: Boolean, onToggle: () -> Unit) {
 
         HorizontalDivider(color = tokens.line)
         Text("Web", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+        if (io.bigmoeonedge.app.BuildConfig.PRIVATE_EDITION) {
+            Hint("Private edition: off until you switch it on. Only what you switch on here reaches the internet.")
+        }
         val web = remember(tick) { ToolPrefs.on(ctx, ToolPrefs.WEB) }
         SwitchRow("Search the web and read pages", "Queries go to the search service below; pages are read from their sites.", web) {
             ToolPrefs.setOn(ctx, ToolPrefs.WEB, it)

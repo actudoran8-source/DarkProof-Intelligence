@@ -37,6 +37,19 @@ the phone alone.
 > plain chat into an **agent with tools**. All credit for the engine goes to the BigMoeOnEdge
 > project; its original README is kept at [docs/README-BigMoeOnEdge.md](docs/README-BigMoeOnEdge.md).
 
+## Two editions
+
+| | **Private edition** (this GitHub release) | **Google Play edition** |
+|---|---|---|
+| Where | The APK on this page | Google Play (coming) |
+| Reports, analytics, crash or usage data sent anywhere | **None.** There is no Report button and no code path that sends one | Report button on every answer (Google Play requires it for AI apps) |
+| Goes online by itself | **Never.** Only when you download a model, or use a web tool you switched on | Same, plus the reports you choose to send |
+| Web search, web pages, installable tools | Off until you switch them on (Settings › Tools) | On from the start |
+| Everything else (models, vision, tools, sandbox) | Same | Same |
+
+The Private edition is for people who want AI on their own device and nothing else: no account,
+no telemetry, no third-party servers unless you send a request there yourself.
+
 ## Why DarkProof instead of the original BigMoeOnEdge app
 
 BigMoeOnEdge's phone app runs the model in chat-only mode: it knows only what it was trained on,
@@ -57,8 +70,10 @@ gives the same on-device model eyes and hands, without giving up privacy or cont
 | **Sandboxed tools**: no access to the phone, files or Android; approved hosts only; 8 requests and 25 s per run | ✅ | n/a |
 | **Settings › Tools**: turn each tool on/off, pick the search provider, inspect or delete tools, takes effect on the next message with no restart | ✅ | ❌ |
 | **Tool cards in the chat**: see every search and tool call, tap to read exactly what it returned | ✅ | ❌ |
-| **Report button on every answer** (required by Google Play for AI apps) | ✅ | ❌ |
-| **Sees images out of the box**: Qwen3.6 and Qwen3.8-Flash-Next download with their vision file; one tap adds it to a model you already have | ✅ | add the file by hand |
+| **Private edition**: nothing reported, measured or sent anywhere; every internet tool off until you enable it | ✅ | n/a |
+| **Report button on every answer** in the Google Play edition (required by Google Play for AI apps) | ✅ | ❌ |
+| **Qwen4-35B-A3B** in the model list, the newest Qwen (engine updated for it) | ✅ | ❌ |
+| **Sees images out of the box**: Qwen4, Qwen3.6 and Qwen3.8-Flash-Next download with their vision file; one tap adds it to a model you already have | ✅ | add the file by hand |
 | **Built for Google Play**: target SDK 36 (Android 16), 16 KB page-aligned native libraries, edge-to-edge layout, release signing, privacy policy, Data safety and content-rating answers | ✅ | ❌ |
 | Installs **side by side** with BigMoeOnEdge (its own app id, `com.darkproof.intelligence`) | ✅ | n/a |
 
@@ -116,8 +131,9 @@ Every one of those calls appears as a card in the chat that you can open.
 ### 📷 Vision
 - Attach photos or take one with the camera (up to 8 per message) and ask about them: read a
   label, a sign or a document, identify a plant, describe a scene. Works offline.
-- Qwen3.6-35B-A3B and Qwen3.8-Flash-Next download together with their vision projector. A model
-  already on the phone without it shows **Add image reading (0.6 GB)**, which fetches just that file.
+- Qwen4-35B-A3B, Qwen3.6-35B-A3B and Qwen3.8-Flash-Next download together with their vision
+  projector. A model already on the phone without it shows **Add image reading**, which fetches
+  just that file (0.6 GB; 0.9 GB for Qwen4).
 - On the phone each image takes a while to read. **Settings › Images** sets how much of a photo
   the model reads: **Fast** (≈256 image tokens, photo sent at 768 px), **Normal** (≈512, 1024 px,
   the default), **Detailed** (≈1024, 1536 px) or **Full** (the model's maximum, photo as taken).
@@ -127,8 +143,10 @@ Every one of those calls appears as a card in the chat that you can open.
 ### 🛡️ Privacy and safety
 - The model runs **on the phone**. Nothing you type is sent anywhere unless a tool you enabled
   needs to, and then only the tool's request (e.g. a search query) goes to that service.
+- No analytics, no crash reporting, no usage statistics, no ads, in either edition.
 - Everything is opt-in and visible: every tool can be turned off, every call is shown as a card.
-- **Report** on every answer (reason plus note) for harmful or wrong output.
+- Google Play edition: **Report** on every answer (reason plus note) for harmful or wrong output.
+  The Private edition has no Report button and sends nothing.
 - Policy and data practices: [privacy policy](darkproof/store/privacy-policy.md),
   [Data safety](darkproof/store/data-safety.md).
 
@@ -138,7 +156,7 @@ Every one of those calls appears as a card in the chat that you can open.
   is the same as with the whole model in memory.
 - **Sets itself up** (`--auto`): measures the phone and the model and picks cache size, threads and
   devices; the Plan screen shows each choice.
-- **Any MoE model in GGUF**, any quantization (Qwen3.6-35B-A3B, Qwen3.8-Flash-Next, DeepSeek V4
+- **Any MoE model in GGUF**, any quantization (Qwen4-35B-A3B, Qwen3.6-35B-A3B, Qwen3.8-Flash-Next, DeepSeek V4
   Flash, Gemma 4…), plus images with a vision projector.
 - On the original project's 12 GB Android test phone: Qwen3.6-35B-A3B at 5-6 tok/s.
 

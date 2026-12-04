@@ -264,6 +264,13 @@ fun SettingsScreen(modifier: Modifier = Modifier, target: String = "", onLanded:
             }
             if (io.bigmoeonedge.app.BuildConfig.RELEASE_UPDATES) Updates(engine.serverUp)
             engine.info?.let { Text("DarkProof Intelligence ${io.bigmoeonedge.app.BuildConfig.VERSION_NAME} · engine ${it.version} (BigMoeOnEdge)", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            // DarkProof: which build this is, and what the Private edition promises.
+            Text(
+                if (io.bigmoeonedge.app.BuildConfig.PRIVATE_EDITION)
+                    "${io.bigmoeonedge.app.BuildConfig.EDITION}: nothing is reported to anyone. No analytics, no crash or usage data. The app goes online only when you download a model or use a web tool you switched on."
+                else io.bigmoeonedge.app.BuildConfig.EDITION,
+                fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(24.dp))
         }
     }

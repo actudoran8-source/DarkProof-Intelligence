@@ -214,15 +214,25 @@ fun SetupScreen(modifier: Modifier = Modifier, onOpenChat: () -> Unit, onOpenMod
                                 }
                             }
                             val check = checks[chosen.id]
-                            LaunchedEffect(chosen.id, engine.serverUp) {
-                                if (engine.serverUp && checks[chosen.id] == null) {
-                                    val id = chosen.id
-                                    checks[id] = CheckState.Pending
-                                    checks[id] = Engine.inspectEntry(id).fold({ CheckState.Done(it) }, { CheckState.Failed(it.message ?: "") })
-                                }
+                            // DarkProof: the check reads the model file's header from its host. The Private
+                            // edition goes online only when the person asks, so there it waits for a tap.
+                            val private = io.bigmoeonedge.app.BuildConfig.PRIVATE_EDITION
+                            suspend fun runCheck(id: String) {
+                                checks[id] = CheckState.Pending
+                                checks[id] = Engine.inspectEntry(id).fold({ CheckState.Done(it) }, { CheckState.Failed(it.message ?: "") })
                             }
-                            CheckPanel(chosen.title, check)
-                            Button(shape = Corner, colors = primaryButtonColors(), enabled = !busy && engine.serverUp && mayDownload(check), onClick = { download(chosen) }) {
+                            LaunchedEffect(chosen.id, engine.serverUp) {
+                                if (!private && engine.serverUp && checks[chosen.id] == null) runCheck(chosen.id)
+                            }
+                            if (private && check == null) {
+                                TextButton(enabled = engine.serverUp, onClick = { val id = chosen.id; scope.launch { runCheck(id) } }) {
+                                    Text("Check that it fits this phone first (reads the file's header from Hugging Face)", fontSize = 13.sp, textAlign = TextAlign.Center)
+                                }
+                            } else {
+                                CheckPanel(chosen.title, check)
+                            }
+                            val mayGo = mayDownload(check) || (private && check == null)
+                            Button(shape = Corner, colors = primaryButtonColors(), enabled = !busy && engine.serverUp && mayGo, onClick = { download(chosen) }) {
                                 Text(if (chosen.partial) resumeLabel(chosen.received, chosen.bytes) else "Download, ${gbLabel(chosen.bytes)}")
                             }
                             Text("It resumes where it stopped if the connection drops.", fontSize = 13.sp, color = tokens.muted)

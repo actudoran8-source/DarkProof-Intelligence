@@ -208,7 +208,8 @@ private fun AssistantMessage(item: ChatItem, answerAgain: Boolean, enabled: Bool
                         ) { Text("Answer again", style = MaterialTheme.typography.labelMedium) }
                     }
                     // DarkProof: flag the answer (Play's generative-AI policy), without leaving the app.
-                    if (item.text.isNotEmpty()) {
+                    // Play build only: the Private edition (GitHub) reports nothing to anyone.
+                    if (item.text.isNotEmpty() && io.bigmoeonedge.app.BuildConfig.REPORTS) {
                         var reporting by remember { mutableStateOf(false) }
                         TextButton(
                             onClick = { reporting = true },

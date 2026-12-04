@@ -1,6 +1,7 @@
 [submodule "third_party/llama.cpp"]
 	path = third_party/llama.cpp
-	url = https://github.com/Helldez/llama.cpp.git
+	url = https://github.com/actudoran8-source/llama.cpp.git
+	branch = darkproof/main
 [submodule "third_party/webview"]
 	path = third_party/webview
 	url = https://github.com/webview/webview

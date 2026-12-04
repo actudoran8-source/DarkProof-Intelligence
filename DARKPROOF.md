@@ -75,6 +75,8 @@ where the change is made.
 | `darkproof/` | New: tool catalog (`tools/`), store assets and documents (`store/`) |
 | `catalog/models.json` | Qwen3.6-35B-A3B and Qwen3.8-Flash-Next come with their vision projectors (`mmproj-…-Q8_0.gguf`) |
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/data/Library.kt`, `ui/ModelsScreen.kt`, `engine/Engine.kt` | "reads images" on a model with its projector; "Add image reading" fetches a missing one |
+| `examples/android/app/build.gradle`, `data/Reports.kt`, `ui/ChatItems.kt`, `tools/ToolPrefs.kt`, `ui/ToolsSettings.kt`, `ui/SettingsScreen.kt` | Two editions: `dev` = Private edition (GitHub; no Report, internet tools off by default), `play` = Google Play (Report) |
+| `.gitmodules`, `third_party/llama.cpp` | Submodule points at `actudoran8-source/llama.cpp` branch `darkproof/main`: Helldez's fork plus the Qwen4 backport (ggml-org/llama.cpp 74e7f44650) |
 | `chat/ImageDetail.kt`, `chat/ImageShrink.kt`, `ui/ImageSettings.kt`, `ui/ChatScreen.kt`, `engine/Engine.kt` | Settings > Images: image-token cap (default 512, synced to the engine on every start) and photos shrunk/rotated before sending |
 
 ## Branches

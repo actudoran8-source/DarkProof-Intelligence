@@ -19,8 +19,13 @@ object ToolPrefs {
     const val CLIPBOARD = "clipboard"
     const val CUSTOM = "custom"
 
-    /** On by default: what reads nothing personal. The rest waits for the person. */
-    private val DEFAULTS = mapOf(WEB to true, DEVICE to true, LOCATION to false, CALENDAR to false, CLIPBOARD to false, CUSTOM to true)
+    /**
+     * On by default: what reads nothing personal. The rest waits for the person. In the Private
+     * edition (GitHub) the tools that reach the internet (web search and pages, installed and
+     * written tools) wait too: the app contacts no one until the person switches one on.
+     */
+    private val NET_DEFAULT = !io.bigmoeonedge.app.BuildConfig.PRIVATE_EDITION
+    private val DEFAULTS = mapOf(WEB to NET_DEFAULT, DEVICE to true, LOCATION to false, CALENDAR to false, CLIPBOARD to false, CUSTOM to NET_DEFAULT)
 
     const val DUCKDUCKGO = "duckduckgo"
     const val BRAVE = "brave"

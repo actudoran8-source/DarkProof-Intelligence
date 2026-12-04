@@ -72,15 +72,9 @@ android {
         targetSdk 36
         // DarkProof: its own version line; the engine's version is shown apart (Settings). Above
         // upstream's 93 so a test phone's earlier build updates in place.
-        versionCode 102
-        versionName '1.0.0-beta.3'
+        versionCode 103
+        versionName '1.0.0-beta.4'
         buildConfigField 'String', 'GIT_SHA', "\"${gitSha}\""
-        // DarkProof: where Report sends a flagged answer (ui/ReportDialog.kt). A Google Form's
-        // formResponse URL and its four entry ids (reason, note, answer, app+model), comma-separated;
-        // empty until the form exists, and then reports are kept on the phone and offered by e-mail.
-        buildConfigField 'String', 'REPORT_FORM_URL', '""'
-        buildConfigField 'String', 'REPORT_FORM_FIELDS', '""'
-        buildConfigField 'String', 'REPORT_EMAIL', '""'
         ndk {
             // The engine ships as prebuilt arm64 binaries staged by build-android.ps1.
             abiFilters 'arm64-v8a'
@@ -99,18 +93,38 @@ android {
     // ever hardcoded — the scanned directories are the only difference.
     flavorDimensions += 'distribution'
     productFlavors {
+        // DarkProof: `dev` is the GitHub release, the Private edition: no Report button and no
+        // report code path, nothing sent anywhere on the app's own initiative, and every tool that
+        // reaches the internet off until the person switches it on. The network is used only for
+        // what the person starts: a model download, or a web tool they enabled.
         dev {
             dimension 'distribution'
             applicationIdSuffix '.dev'
-            versionNameSuffix '-dev'
+            versionNameSuffix '-private'
             buildConfigField 'boolean', 'SHARED_STORAGE', 'true'
             // DarkProof: off: upstream's release feed names upstream's app, not this fork.
             buildConfigField 'boolean', 'RELEASE_UPDATES', 'false'
+            buildConfigField 'boolean', 'PRIVATE_EDITION', 'true'
+            buildConfigField 'String', 'EDITION', '"Private edition"'
+            buildConfigField 'boolean', 'REPORTS', 'false'
+            buildConfigField 'String', 'REPORT_FORM_URL', '""'
+            buildConfigField 'String', 'REPORT_FORM_FIELDS', '""'
+            buildConfigField 'String', 'REPORT_EMAIL', '""'
         }
+        // DarkProof: `play` is the Google Play build. Play's generative-AI policy requires a way
+        // to flag an answer from inside the app: Report sends it to REPORT_FORM_URL (a Google
+        // Form's formResponse URL and its four entry ids: reason, note, answer, app+model) or
+        // offers it by e-mail to REPORT_EMAIL; with neither set the report is only kept here.
         play {
             dimension 'distribution'
             buildConfigField 'boolean', 'SHARED_STORAGE', 'false'
             buildConfigField 'boolean', 'RELEASE_UPDATES', 'false'
+            buildConfigField 'boolean', 'PRIVATE_EDITION', 'false'
+            buildConfigField 'String', 'EDITION', '"Google Play"'
+            buildConfigField 'boolean', 'REPORTS', 'true'
+            buildConfigField 'String', 'REPORT_FORM_URL', '""'
+            buildConfigField 'String', 'REPORT_FORM_FIELDS', '""'
+            buildConfigField 'String', 'REPORT_EMAIL', '""'
         }
     }
 

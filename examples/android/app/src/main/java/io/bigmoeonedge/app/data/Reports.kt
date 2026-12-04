@@ -34,6 +34,8 @@ object Reports {
 
     /** Blocks on the network: call off the main thread. */
     fun submit(ctx: Context, reason: String, note: String, answer: String, model: String): Outcome {
+        // The Private edition (GitHub) has no reports at all: nothing is written or sent.
+        if (!BuildConfig.REPORTS) return Outcome.Kept
         val app = "DarkProof ${BuildConfig.VERSION_NAME}"
         val record = JSONObject()
             .put("time", System.currentTimeMillis()).put("reason", reason).put("note", note)
