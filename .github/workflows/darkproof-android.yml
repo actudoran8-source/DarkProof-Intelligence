@@ -1,0 +1,43 @@
+# DarkProof: the fork's own check. The app's unit tests, both editions (Private = dev, Google
+# Play = play), on every push to darkproof/main and on pull requests. Upstream's workflows
+# (ci, release-apk, release-host, gpu-modules) build BigMoeOnEdge's desktop app, its signed update
+# feed and its own release versions; they are disabled on this fork (gh workflow disable), since
+# DarkProof publishes its APK itself (see the bigmoeonedge-android-build notes / DARKPROOF.md).
+name: darkproof-android
+
+on:
+  push:
+    branches: [ 'darkproof/main' ]
+  pull_request:
+    branches: [ 'darkproof/main' ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: darkproof-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # No submodules: the unit tests are pure Kotlin and need neither the engine nor llama.cpp.
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, both editions
+        working-directory: examples/android
+        run: ./gradlew testDevDebugUnitTest testPlayDebugUnitTest --console=plain
+      - name: Test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-reports
+          path: examples/android/app/build/reports/tests/
+          if-no-files-found: ignore
