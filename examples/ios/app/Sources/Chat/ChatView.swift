@@ -27,6 +27,18 @@ struct ChatView: View {
                     .tint(Palette.onShell)
                     .accessibilityLabel("Conversations")
             }
+            // The open conversation's title, the conversations being a sheet a person has to open,
+            // and while it is answered the model writing it in small words under it (#803).
+            ToolbarItem(placement: .principal) {
+                VStack(spacing: 0) {
+                    Text(chat.current?.displayTitle ?? "New chat")
+                        .font(.ui(16, weight: .semibold)).foregroundStyle(Palette.onShell).lineLimit(1).truncationMode(.tail)
+                    if chat.running, let model = engine.info?.model?.label {
+                        Text(model).font(.ui(11)).foregroundStyle(Palette.onShellMuted).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
             ToolbarItem(placement: .navigationBarTrailing) {
                 HStack {
                     Button { showSystem = true } label: { Image(systemName: "info.circle") }
@@ -97,7 +109,7 @@ struct ChatView: View {
             SealedLogo(size: 64).padding(.bottom, 4)
             // The state while there is one to say ("No model loaded", "Loading the model…"); the
             // promise that nothing leaves once a model can answer.
-            let said = StatusWords.say(.of(engine: engine, chat: chat), greet: true)
+            let said = StatusWords.say(.of(engine: engine))
             Text(said.text)
                 .font(.ui(15, weight: .medium)).foregroundStyle(said.mood == .alert ? Palette.warn : Palette.muted)
             Text("What shall we do?")

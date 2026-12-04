@@ -92,6 +92,7 @@ data class ChatNav(
 @Composable
 fun ChatScreen(modifier: Modifier = Modifier, nav: ChatNav) {
     val chat by Chat.state.collectAsStateWithLifecycle()
+    val engine by Engine.state.collectAsStateWithLifecycle()
     val drawer = rememberDrawerState(DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     var confirmDelete by remember { mutableStateOf<ConversationSummary?>(null) }
@@ -173,9 +174,10 @@ fun ChatScreen(modifier: Modifier = Modifier, nav: ChatNav) {
     ) {
         Column(modifier.fillMaxSize()) {
             TopAppBar(
-                // No title and no status line under the bar: the drawer names the conversation and the
+                // The open conversation's title (the drawer is closed on a phone), and while it is
+                // answered the model writing it, in small words under it (#803). No status words: the
                 // status line over the bottom bar says what the engine does (one rule with the web UI).
-                title = {},
+                title = { ChatTitle(chat.open?.title, if (chat.running || chat.sending) engine.info?.model?.label else null) },
                 navigationIcon = {
                     IconButton(onClick = { scope.launch { drawer.open() } }) { Icon(Icons.Filled.Menu, contentDescription = "Conversations") }
                 },
@@ -394,7 +396,7 @@ private fun EmptyChat(unsupported: Boolean) {
             )
             return@Column
         }
-        val status = rememberConversationStatus(greet = true)
+        val status = rememberConversationStatus()
         Surface(color = tokens.surface, shape = SheetCorner, shadowElevation = SheetElevation) {
             // As wide as the logo: the rule fills the sheet, and the sheet does not fill the screen.
             Column(Modifier.width(IntrinsicSize.Min), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -767,6 +769,17 @@ private fun WaitingRow(sending: Boolean, prefill: Prefill?) {
                     color = tokens.seal, trackColor = tokens.line, drawStopIndicator = {},
                 )
             }
+        }
+    }
+}
+
+/** The bar's title: the conversation's (or "New chat"), and under it the model answering, if one is. */
+@Composable
+private fun ChatTitle(title: String?, model: String?) {
+    Column {
+        Text(title?.ifEmpty { null } ?: "New chat", maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+        if (model != null) {
+            Text(model, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelSmall, color = tokens.onShellMuted)
         }
     }
 }
