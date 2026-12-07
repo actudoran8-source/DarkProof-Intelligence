@@ -37,6 +37,37 @@ the phone alone.
 > plain chat into an **agent with tools**. All credit for the engine goes to the BigMoeOnEdge
 > project; its original README is kept at [docs/README-BigMoeOnEdge.md](docs/README-BigMoeOnEdge.md).
 
+## Offline demo: three emergency questions in airplane mode
+
+<p align="center">
+  <img src="docs/media/qwen4-offline-demo.gif" width="300" alt="DarkProof answering emergency questions with Qwen4-35B-A3B on a phone in airplane mode">
+  <br>
+  <sub>Sped up, as labelled in each scene. <a href="https://github.com/actudoran8-source/DarkProof-Intelligence/releases/download/v1.0.0-beta.6/DarkProof-Qwen4-offline-demo.mp4">Full demo video (2 min 13 s, MP4)</a></sub>
+</p>
+
+Qwen4-35B-A3B (Q4_K_M, a 36 GB file) on a POCO F8 Ultra with 16 GB of RAM, **airplane mode on and
+Wi-Fi off**, in the Private edition 1.0.0-beta.6. The model is larger than the phone's memory, so
+the engine streams it from storage. Three questions in one chat, the same three in every run:
+
+1. How do I purify water to make it safe to drink in an emergency?
+2. How do I stop heavy bleeding from a deep cut if no ambulance can come?
+3. How can I keep my family warm at home during a winter power outage?
+
+Figures are the engine's own, recorded on the phone for each answer (tokens written, writing speed,
+time to the first word; every figure per answer: [qwen4-offline-runs.json](docs/media/qwen4-offline-runs.json)).
+A token is about three quarters of an English word.
+
+| Run | Water | Bleeding | Heating | Average speed |
+|---|---|---|---|---|
+| **1 (shown in the demo)** | 505 tokens · 3.5 tok/s · first word 4 s | 599 · 3.1 tok/s · 6 s | 763 · 3.0 tok/s · 7 s | **3.2 tok/s** |
+| 2 | 463 · 3.1 tok/s · 6 s | 692 · 3.1 tok/s · 7 s | 533 · 2.7 tok/s · 7 s | 2.9 tok/s |
+| 3 | 614 · 3.1 tok/s · 6 s | 601 · 3.1 tok/s · 7 s | 753 · 2.7 tok/s · 8 s | 2.9 tok/s |
+
+The phone was charging and ran the three runs back to back, so later runs were warmer and a little
+slower. A warm-up run just before them wrote at 3.4 tok/s; its first question took 101 s to its
+first word, because the engine read the app's instructions for the first time (1,068 tokens).
+After that they stay in memory, and a question starts answering in 4–8 s.
+
 ## Two editions
 
 | | **Private edition** (this GitHub release) | **Google Play edition** |
