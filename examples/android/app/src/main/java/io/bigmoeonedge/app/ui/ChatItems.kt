@@ -190,7 +190,8 @@ private fun AssistantMessage(item: ChatItem, answerAgain: Boolean, enabled: Bool
     val clipboard = LocalClipboardManager.current
     Surface(color = tokens.surface, shape = SheetCorner, shadowElevation = SheetElevation, modifier = Modifier.fillMaxWidth()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp), modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-            if (item.reasoning.isNotEmpty()) ReasoningBlock(item.reasoning, openWhileStreaming = item.streaming && item.text.isEmpty())
+            // DarkProof: isNotBlank: a thinking span that holds only whitespace is not drawn.
+            if (item.reasoning.isNotBlank()) ReasoningBlock(item.reasoning, openWhileStreaming = item.streaming && item.text.isEmpty())
             if (item.text.isNotEmpty()) SelectionContainer { ChatMarkdown(item.text) }
             if (item.streaming) LiveRate()
             if (!item.streaming) {

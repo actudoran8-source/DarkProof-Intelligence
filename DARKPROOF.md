@@ -78,6 +78,8 @@ where the change is made.
 | `examples/android/app/build.gradle`, `data/Reports.kt`, `ui/ChatItems.kt`, `tools/ToolPrefs.kt`, `ui/ToolsSettings.kt`, `ui/SettingsScreen.kt` | Two editions: `dev` = Private edition (GitHub; no Report, internet tools off by default), `play` = Google Play (Report) |
 | `.gitmodules`, `third_party/llama.cpp` | Submodule points at `actudoran8-source/llama.cpp` branch `darkproof/main`: a mirror of Helldez's fork at the commit upstream pins (it includes Qwen4 since 0.52). Until beta.4 it carried a Qwen4 backport, kept in that fork as tag `darkproof-beta.4`. Merge upstream locally (`git merge upstream/main`), never with GitHub's "Sync fork" |
 | `chat/ImageDetail.kt`, `chat/ImageShrink.kt`, `ui/ImageSettings.kt`, `ui/ChatScreen.kt`, `engine/Engine.kt` | Settings > Images: image-token cap (default 512, synced to the engine on every start) and photos shrunk/rotated before sending |
+| `server/main.cpp` | Android: the engine runs at lower CPU (nice 10) and I/O priority than the app's screen |
+| `ui/LargeModel.kt`, `ui/ChatScreen.kt`, `ui/ChatItems.kt` | "Very large model: please wait" note for a model many times the phone's memory; an empty thinking block is not drawn |
 
 ## Branches
 

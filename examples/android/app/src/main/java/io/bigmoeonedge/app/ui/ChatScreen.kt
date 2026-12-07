@@ -307,6 +307,11 @@ private fun Transcript(modifier: Modifier, nav: ChatNav) {
     val expectedTokS by remember {
         Engine.state.map { s -> s.plan?.takeIf { it.available && it.error.isEmpty() }?.let { planFigures(it).predictedTokS } }.distinctUntilChanged()
     }.collectAsStateWithLifecycle(null)
+    // DarkProof: a model many times the phone's memory is read from storage for every word.
+    val heavy by remember {
+        Engine.state.map { s -> s.info?.let { i -> i.model?.path?.let { it to i.ramTotalMib } } }.distinctUntilChanged()
+            .map { it?.let { (path, ram) -> LargeModel.of(path, ram) } }
+    }.collectAsStateWithLifecycle(null)
     val listState = rememberLazyListState()
     val shown = chat.items
     val againOn = remember(shown) { ItemReducer.answerAgainOn(shown) }
@@ -353,6 +358,7 @@ private fun Transcript(modifier: Modifier, nav: ChatNav) {
             }
             if (working || chat.sending) {
                 item(key = "working") { WaitingRow(chat.sending, chat.prefill) }
+                heavy?.let { h -> item(key = "heavy") { LargeModelNote(h) } }
             }
             decision?.let { d -> item(key = "decision") { DecisionCard(d, nav.openModels) } }
             chat.error?.let { err ->

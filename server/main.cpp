@@ -3,6 +3,22 @@
 // process around it.
 #include "server.h"
 
+#if defined(__ANDROID__)
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
+
 int main(int argc, char ** argv) {
+#if defined(__ANDROID__)
+    // DarkProof: on a phone the engine shares the CPU and the storage with the app's own screen. A
+    // model far larger than memory keeps both busy for minutes, and at normal priority the screen
+    // stalled until Android offered to close the app. Lower CPU priority (nice 10) and the lowest
+    // best-effort I/O priority, set before any thread starts so every engine thread inherits them.
+    // An idle phone gives the engine the same speed; only the screen goes first.
+    setpriority(PRIO_PROCESS, 0, 10);
+    constexpr int ioprio_who_process = 1, ioprio_class_be = 2, ioprio_class_shift = 13;
+    syscall(SYS_ioprio_set, ioprio_who_process, 0, (ioprio_class_be << ioprio_class_shift) | 7);
+#endif
     return bmoe::server::run(argc, argv);
 }
