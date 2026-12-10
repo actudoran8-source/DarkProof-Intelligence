@@ -298,6 +298,36 @@ std::vector<ParamDesc> build() {
         t.push_back(d);
     }
     {
+        ParamDesc d = row("reasoning-effort", "Reasoning effort", G::Generation, L::Advanced,
+                          "How hard a reasoning model thinks, passed to the chat template as `reasoning_effort`. "
+                          "Templates that read it use it, others ignore it. Empty: the template's default. "
+                          "none or off turns thinking off; any other value turns it on.");
+        d.type = ParamType::Text;
+        d.value_hint = "LEVEL";
+        d.scope = ParamScope::Request;
+        bind_string(d, [](RunConfig & c) -> std::string & { return c.reasoning_effort; });
+        d.details = "The levels are the model's own (low, medium, high and the like, as its card says). A model "
+                    "whose template reads no level thinks the same at any value; use the reasoning budget to "
+                    "bound how long it thinks instead.";
+        t.push_back(d);
+    }
+    {
+        ParamDesc d = row("reasoning-budget", "Reasoning budget", G::Generation, L::Advanced,
+                          "Most tokens a reasoning span may take before it is closed and the model answers. The "
+                          "span is the one the model's chat template declares. -1 = no limit, 0 = no reasoning "
+                          "tokens.");
+        d.value_hint = "N";
+        d.scope = ParamScope::Request;
+        bounds(d, RunConfig::reasoning_budget_unlimited, RunConfig::tokens_max, "tokens");
+        special(d, "-1", "no limit");
+        special(d, "0", "no reasoning tokens");
+        bind_int(d, [](RunConfig & c) -> int & { return c.reasoning_budget; });
+        d.details = "A thinking model can spend a whole answer's budget reasoning. A budget cuts the reasoning "
+                    "where it runs out and makes the model answer from what it has, which is faster and can be "
+                    "less careful. A model without a reasoning span ignores it.";
+        t.push_back(d);
+    }
+    {
         ParamDesc d = row("ctx-size", "Context", G::Generation, L::Basic,
                           "Context size in tokens. The KV cache and the compute buffers are reserved for it, "
                           "so a larger context takes RAM from the expert cache.");
@@ -1339,7 +1369,8 @@ std::vector<ParamDesc> build() {
                           "Draft a continuation, then verify it in one wider decode. mtp uses the model's own "
                           "prediction head (needs the nextn block); ngram looks the recent tokens up in the "
                           "prompt and the answer; drafter uses a draft model trained for this one, from "
-                          "--drafter-file. Needs greedy decoding.");
+                          "--drafter-file. A draft is kept only where it is the token that would have been "
+                          "chosen anyway, greedy or sampled.");
         d.form = true;
         d.type = ParamType::Choice;
         d.flag.clear();
@@ -1351,8 +1382,8 @@ std::vector<ParamDesc> build() {
                                   {DraftSource::mtp, {"mtp", "MTP head"}},
                                   {DraftSource::ngram, {"ngram", "n-gram lookup"}},
                                   {DraftSource::drafter, {"drafter", "Draft model"}}});
-        d.details = "Guesses a few tokens ahead and checks them in one pass; the answer does not change. Needs "
-                    "Temperature 0, and gains depend on the model.";
+        d.details = "Guesses a few tokens ahead and checks them in one pass; the answer does not change. Gains "
+                    "depend on the model, and shrink as the Temperature rises.";
         t.push_back(d);
     }
     {
@@ -1863,7 +1894,8 @@ const char * param_group_help(ParamGroup g) {
     case ParamGroup::Prefetch:
         return "Reading experts before a token asks for them.";
     case ParamGroup::Speculation:
-        return "Drafting tokens and verifying them in one decode; greedy verification keeps the output identical.";
+        return "Drafting tokens and verifying them in one decode; a draft is kept only where it is the token that "
+               "would have been chosen anyway.";
     case ParamGroup::Lossy:
         return "Faster at the cost of a different reply: each of these changes the output.";
     case ParamGroup::Diagnostics:
@@ -2060,7 +2092,7 @@ std::string cpu_model(const std::vector<ParamDevice> & devices) {
 // first registered - the one llama.cpp keeps when nothing says otherwise. A device that declares no
 // physical id (#421) is an entry of its own, which its backend's name tells apart. Entries a person
 // would read alike (one model of card, on the same backends) are numbered in that same order, "(1)",
-// "(2)"; each one-backend entry names its backend: "NVIDIA GeForce RTX 3060 (1) · CUDA".
+// "(2)"; each one-backend entry names its backend: "NVIDIA GeForce RTX 3060 (1), CUDA".
 struct Card {
     std::vector<const ParamDevice *> drivers; // registration order
     const ParamDevice * chosen = nullptr;
@@ -2116,7 +2148,7 @@ std::vector<ParamChoice> card_choices(const std::vector<ParamDevice> & devices) 
             for (const ParamDevice * d : c.drivers)
                 ch.backends.emplace_back(d->name, d->backend.empty() ? d->name : d->backend);
         } else if (!c.drivers.front()->backend.empty()) {
-            ch.label += " \xc2\xb7 " + c.drivers.front()->backend;
+            ch.label += ", " + c.drivers.front()->backend;
         }
         out.push_back(std::move(ch));
     }
@@ -2174,7 +2206,7 @@ std::vector<ParamChoice> device_labels(const std::vector<ParamDevice> & devices)
         }
         // A card two backends drive: whichever of them runs, named with it.
         for (const auto & b : c.backends)
-            out.push_back({b.first, c.label + " \xc2\xb7 " + b.second, {}});
+            out.push_back({b.first, c.label + ", " + b.second, {}});
     }
     return out;
 }

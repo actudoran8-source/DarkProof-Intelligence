@@ -75,6 +75,15 @@ const char * kv_cache_type_name(KvCacheType t) {
     return "f16";
 }
 
+bool reasoning_effort_off(const std::string & effort) {
+    return effort == "none" || effort == "off";
+}
+
+bool think_with_effort(bool think, const std::string & effort) {
+    if (effort.empty()) return think;
+    return !reasoning_effort_off(effort);
+}
+
 ValidationResult validate(const RunConfig & cfg) {
     ValidationResult r;
     auto fail = [&](std::string msg) {
@@ -100,6 +109,9 @@ ValidationResult validate(const RunConfig & cfg) {
     }
     if (cfg.n_predict < 0) {
         return fail("{n-predict} must be 0 (as far as the context goes) or more");
+    }
+    if (cfg.reasoning_budget < RunConfig::reasoning_budget_unlimited) {
+        return fail("{reasoning-budget} must be -1 (no limit), 0 (no reasoning) or a number of tokens");
     }
     if (cfg.n_threads <= 0) {
         return fail("{threads} must be at least 1");
@@ -235,10 +247,6 @@ ValidationResult validate(const RunConfig & cfg) {
             return fail("{repeat-last-n} cannot be below -1, the whole context (0 turns the penalties off)");
     }
 
-    // Verification is exact only because greedy acceptance compares argmax against argmax. Under a
-    // sampling chain the accepted prefix would depend on which draws happened to agree, which is a
-    // different distribution from the one the caller asked for. Rejected rather than silently
-    // ignored: a caller who asked for both was promised something the engine cannot give.
     if (!cfg.spec.mtp_head.empty() && !cfg.spec.is_mtp())
         return fail("{mtp-head} is the head MTP drafts use: it needs {spec=mtp}");
     if (!cfg.spec.drafter_file.empty() && !cfg.spec.is_drafter())
@@ -251,15 +259,11 @@ ValidationResult validate(const RunConfig & cfg) {
     if (!cfg.spec.draft_device.empty() && !cfg.spec.draft_file_on_devices())
         return fail("{draft-device} names the device a draft file is loaded on: it needs {drafter-on-devices} or "
                     "{mtp-head-on-devices}");
-    if (cfg.spec.enabled() && cfg.sampling.temp > 0.0f) {
-        return fail("{spec} needs greedy decoding ({temp} at 0): a draft is checked against the single most likely "
-                    "token, which is only the answer when nothing is sampled.");
-    }
-    // A penalty moves the answer off that token too, even at temperature 0: the same contract.
-    if (cfg.spec.enabled() && cfg.sampling.penalized()) {
-        return fail("{spec} needs the model's own most likely token: {repeat-penalty}, {frequency-penalty} and "
-                    "{presence-penalty} must stay off, since a draft is checked against that token.");
-    }
+    // Speculation runs under any {temp} and penalty: a draft is checked against the token the
+    // unspeculated run would emit at that position, the argmax greedily, otherwise a draw from the same
+    // chain, drawn once per emitted token (Session's accept()), so the distribution is the caller's
+    // either way.
+    //
     // The floor is 1 (draft one token, verify two positions); at 0 there is nothing to verify and
     // the loop degenerates into plain decode with the speculative scaffolding attached. The ceiling
     // is an evidence boundary, not a physical one — see SpecConfig::draft_max.

@@ -296,6 +296,14 @@ only be executed is an oracle and an oracle cannot be falsified — everything t
 about performance was learned by A/B-ing one lever at a time. Any flag typed by hand is a pin the
 planner may not touch.
 
+A pin is also priced. A `--cache-mb` typed by hand is the cache the run gets, so the plan's
+`predicted` is the allocation at that budget (its rate, its credited hits, its worst case), not the
+one the planner would have chosen; and `--moe-stream` pinned off is the mapping reading the whole
+file, priced as such, with the plan declining streaming because the caller turned it off. That is
+what lets a front-end try a value before keeping it (`POST /api/plan/try`, docs/server-api.md): the
+rules run again on the facts already measured with the value pinned, and the price they give is the
+price the run would have.
+
 At the end of a run the plan's prediction is compared against what happened, with the credited cache
 hit rate beside the measured one (`plan: predicted P s/token, measured M (E%); cache hits credited
 C% from this model's routing, measured D% in decode (A% with the prompt)`; without a curve the
@@ -1593,8 +1601,8 @@ is asked on the plan as it will serve, after every other rule, and only where:
 - the side keeps a verify's reads in memory (`verify_reads_held`): the model held whole, or a device
   expert cache that holds `1 + draft` token cycles (`token_cycle_bytes`), the most a verify's union can
   read, on a device that shares the host's memory or on a card with memory of its own;
-- the front-end keeps records, the session decodes greedily (`temp` 0), and `spec` and `trial-spec` are
-  not pinned.
+- the front-end keeps records, the session decodes greedily (`temp` 0, no penalty), and `spec` and
+  `trial-spec` are not pinned.
 
 **A draft's gain is the cache's.** A verify reads the union of its positions' experts, so what a draft
 buys depends on whether the cache holds that union. On a 16 GB laptop a draft model paid +56% on

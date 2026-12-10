@@ -19,7 +19,7 @@ setting passed by hand is left alone.
 The first card a form shows: which parts of the machine read your message and write the answer.
 Each row lists the machine's own devices by the names they declare - the processor by its own
 ("Processor only: Apple M5"; "Processor" where it declares nothing more), each card by its
-description and its backend ("NVIDIA GeForce RTX 3060 (1) · CUDA") - and **Automatic** above them:
+description and its backend ("NVIDIA GeForce RTX 3060 (1), CUDA") - and **Automatic** above them:
 no value at all, so the plan decides (a form takes it as removing yours, and says who runs that phase
 now, by the plan's own lanes). A card that two backends drive (one physical id) is one entry with a
 small picker for its backend, starting on the one the plan keeps (else the first registered); a
@@ -73,6 +73,19 @@ draft file is computed) are in the same group, under Advanced settings: the plan
 | Unmap the file after load | `--release-mmap` &nbsp;(off by default) | Unmaps the gguf once every weight has been rebound into the engine's own memory, and reopens the read lanes. On Windows a live mapping serialises the streamer's unbuffered reads, so this is worth +46% decode there; on Android it saves CPU instead. Needs `--dense-weights anon` or `pinned`, and the engine declines if any weight still points into the mapping. `--auto` turns it on only where the storage probe saw the slowdown and no card with memory of its own holds layers or the expert cache: a field report crashed inside a graphics driver with it on. Lossless ([data](bench-data/2026-08-29-mmap-serialisation/findings.md)). |
 | Temporal prefetch | `--prefetch` &nbsp;`0` (off) to `8` layers | Bets a layer reuses the previous token's experts and fetches them on idle lanes. Needs the cache. |
 | Predictive prefetch *(experimental)* | `--predict-prefetch`, with `--predict-spec-max` &nbsp;`0` (retention only) to `8` | Runs the next layer's own router early and fetches what it names. More accurate than the bet above; reading ahead on it still lost its on-device A/B ([why](expert-prediction.md)). |
+
+## Reasoning
+
+| Setting | Flag and values | What it does |
+|---|---|---|
+| Thinking | `--think` / `--no-think` &nbsp;(off by default; on for an API client that does not say) | Renders the chat template with reasoning on, so a reasoning model thinks before it answers. Models without reasoning ignore it. |
+| Reasoning effort | `--reasoning-effort` &nbsp;a level, or empty (the template's default) | Passed to the chat template as `reasoning_effort`: templates that read it use it, others ignore it. The levels are the model's own (its card names them); the engine keeps no list. `none` or `off` turns thinking off, any other value turns it on. |
+| Reasoning budget | `--reasoning-budget` &nbsp;`-1` (no limit, the default), `0` (no reasoning tokens) or a number of tokens | Closes the reasoning span once it has taken that many tokens, with the close the model's chat template declares, and the model answers from there (llama.cpp's `--reasoning-budget`). A model whose template declares no span is unaffected. |
+
+All three are per request: changing one applies to the next message, with no reload. An API
+request can set its own (`reasoning_effort`, `reasoning_budget_tokens`: see
+[server-api.md](server-api.md#post-v1chatcompletions)). An effort bounds nothing on a template that reads
+none; a budget works on any model that declares a reasoning span.
 
 ## Speed and quality
 

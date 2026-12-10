@@ -63,7 +63,8 @@ where the change is made.
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/engine/EngineService.kt` | Start the tool server before the engine; notification title |
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/chat/ChatModels.kt`, `Transcript.kt` | Tool items' fields; argument deltas ignored |
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/ChatItems.kt` | Tool cards; empty tool-call rounds not drawn |
-| `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/Theme.kt` | Wordmark "DarkProof" |
+| `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/Theme.kt` | Wordmark "DarkProof" in upstream's display face; one mark for both themes (`logoRes`) |
+| `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/StatusLogo.kt`, `res/drawable/ic_logo_ink.xml` | The DarkProof mark instead of upstream's mascot (Moe) in the status; the dark-theme mark is the same tile |
 | `examples/android/app/src/test/java/io/bigmoeonedge/app/tools/WebToolsTest.kt` | New: parser and protocol tests |
 | `examples/android/app/src/test/java/io/bigmoeonedge/app/tools/ScriptToolsTest.kt` | New: sandbox, validation, catalog and provider tests |
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/ui/ToolsSettings.kt`, `ReportDialog.kt`, `data/Reports.kt` | New: Settings > Tools, tool approval dialog, Report |
@@ -75,6 +76,7 @@ where the change is made.
 | `darkproof/` | New: tool catalog (`tools/`), store assets and documents (`store/`) |
 | `catalog/models.json` | Qwen3.6-35B-A3B and Qwen3.8-Flash-Next come with their vision projectors (`mmproj-…-Q8_0.gguf`) |
 | `examples/android/app/src/main/java/io/bigmoeonedge/app/data/Library.kt`, `ui/ModelsScreen.kt`, `engine/Engine.kt` | "reads images" on a model with its projector; "Add image reading" fetches a missing one |
+| `engine/Advisor.kt`, `ui/ModelsScreen.kt`, `ui/AdvisorSection.kt` | Private edition: the Models screen's checks (each model's header) and model discovery ask Hugging Face only after a tap (`Advisor.online`) |
 | `examples/android/app/build.gradle`, `data/Reports.kt`, `ui/ChatItems.kt`, `tools/ToolPrefs.kt`, `ui/ToolsSettings.kt`, `ui/SettingsScreen.kt` | Two editions: `dev` = Private edition (GitHub; no Report, internet tools off by default), `play` = Google Play (Report) |
 | `.gitmodules`, `third_party/llama.cpp` | Submodule points at `actudoran8-source/llama.cpp` branch `darkproof/main`: a mirror of Helldez's fork at the commit upstream pins (it includes Qwen4 since 0.52). Until beta.4 it carried a Qwen4 backport, kept in that fork as tag `darkproof-beta.4`. Merge upstream locally (`git merge upstream/main`), never with GitHub's "Sync fork" |
 | `chat/ImageDetail.kt`, `chat/ImageShrink.kt`, `ui/ImageSettings.kt`, `ui/ChatScreen.kt`, `engine/Engine.kt` | Settings > Images: image-token cap (default 512, synced to the engine on every start) and photos shrunk/rotated before sending |

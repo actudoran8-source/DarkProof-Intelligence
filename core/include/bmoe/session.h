@@ -82,6 +82,11 @@ struct SessionConfig {
     // RunConfig::fallback; empty, the same configuration on the cores.
     std::shared_ptr<const SessionConfig> fallback;
     bool llama_debug_log = false; // See RunConfig::llama_debug_log.
+    // Optional caller-owned stop flag, as GenerateRequest::stop. A load that sees it raised aborts
+    // the open and fails with "the load was stopped" instead of reading the model through; a
+    // front-end raises it when a person cancels or unloads while a large model is still opening.
+    // Not owned: it must outlive open().
+    const std::atomic<bool> * stop = nullptr;
 };
 
 // The RunConfig → SessionConfig mapping, in one place. Both entry points that open a session from a
@@ -121,9 +126,8 @@ struct PrefillProgress {
 // One request's own sampling, over the session's (SamplingConfig): a field left unset keeps the
 // session's value. A request that sets nothing here samples as the session does. temp <= 0 is greedy.
 // The penalties and the bias are applied before the cutoffs, as llama.cpp's sampler chain applies
-// them; a bias of -INFINITY forbids a token. A draft is accepted by the target's argmax, so with
-// speculation armed (SpecConfig) a request that sets a temperature above 0, a penalty or a bias is
-// decoded without a draft, and its conversation goes on without one until the next new chat.
+// them; a bias of -INFINITY forbids a token. With speculation armed (SpecConfig) it applies as well: a
+// draft is checked against a draw from this chain.
 struct RequestSampling {
     std::optional<float> temp, top_p, min_p;
     std::optional<int> top_k;
@@ -201,6 +205,16 @@ struct GenerateRequest {
     // Unset: what the chat template supports, as llama-server decides it. It shapes the tool grammar
     // and the parser, not the rendered prompt.
     std::optional<bool> parallel_tool_calls{};
+    // Passed to the chat template as `reasoning_effort` (RunConfig::reasoning_effort); empty passes
+    // nothing. `think` stays the switch: a level is passed only to a turn that thinks, and a value
+    // that means off (reasoning_effort_off) only to one that does not, and then only when the
+    // template lists it among its own levels, as llama-server does. A value the template is known
+    // to raise on is refused with the levels it takes. A front-end resolves `think` from the value
+    // with think_with_effort.
+    std::string reasoning_effort{};
+    // Most tokens the reasoning span may take before the engine closes it with the template's own
+    // close (RunConfig::reasoning_budget). -1: no limit; 0: closed as soon as it opens.
+    int reasoning_budget = RunConfig::reasoning_budget_unlimited;
 };
 
 // Teacher-forced quality measurement. The text is fixed, so every cell scores the SAME token

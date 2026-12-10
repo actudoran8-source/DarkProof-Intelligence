@@ -27,8 +27,9 @@ own license, reproduced here as those licenses require.
 - The web UI's JavaScript runtime, bundled into ui/ in the desktop archive: Svelte (MIT), clsx
   (MIT), marked (MIT; it carries Markdown's BSD-style notice) and DOMPurify, dual-licensed
   MPL-2.0 or Apache-2.0 and used here under the Apache License 2.0.
-- Hanken Grotesk and JetBrains Mono: the fonts of the web UI (ui/public/fonts) and of the Android
-  and iOS apps, each with its licence file. SIL Open Font License, Version 1.1.
+- Onest, JetBrains Mono and Doto: the fonts of the web UI (ui/public/fonts)
+  and of the Android and iOS apps, kept once in design/fonts and each with its licence file. SIL
+  Open Font License, Version 1.1.
 - Pixelify Sans: docs/assets/fonts, with its licence file. SIL Open Font License, Version 1.1.
 - Mozilla Rhino 1.7.15 (org.mozilla:rhino, a Gradle dependency, unmodified): the JavaScript engine
   that runs the tools the model creates or installs in DarkProof's Android app. Mozilla Public
@@ -505,20 +506,20 @@ beside this one.
 
 
 ----------------------------------------------------------------------------------------------------
-Hanken Grotesk and JetBrains Mono
+Onest, JetBrains Mono and Doto
 ----------------------------------------------------------------------------------------------------
 
-Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1, whose full text
-follows under Oxanium and Pixelify Sans below and travels beside each font file.
+follows under Pixelify Sans below and travels beside each font file.
 
 ----------------------------------------------------------------------------------------------------
-Oxanium and Pixelify Sans
+Pixelify Sans
 ----------------------------------------------------------------------------------------------------
 
-Copyright 2019 The Oxanium Project Authors (https://github.com/sevmeyer/oxanium)
 Copyright 2021 The Pixelify Sans Project Authors (https://github.com/eifetx/Pixelify-Sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
@@ -616,11 +617,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 ----------------------------------------------------------------------------------------------------
-Hanken Grotesk and JetBrains Mono
+Onest, JetBrains Mono and Doto
 ----------------------------------------------------------------------------------------------------
 
-Copyright 2021 The Hanken Grotesk Project Authors (https://github.com/marcologous/hanken-grotesk)
+Copyright 2021 The Onest Project Authors (https://github.com/googlefonts/onest)
 Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Copyright 2024 The Doto Project Authors (https://github.com/oliverlalan/Doto)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

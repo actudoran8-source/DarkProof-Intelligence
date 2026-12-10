@@ -28,6 +28,7 @@
 #include "context_checkpoints.h"
 #include "context_fallback.h"
 #include "draft_driver.h"
+#include "opening_stop.h"
 #include "kv_cache_type.h"
 #include "media_input.h"
 #include "prompt_stream.h"
@@ -68,16 +69,6 @@
 namespace bmoe {
 
 namespace {
-
-// Whether a request's sampling could pick a token other than the model's argmax: a temperature above
-// 0, a penalty, or a bias. The cutoffs and the seed only shape a draw, which greedy decoding never
-// makes. A field the request left out is off: an empty optional compared with a value reads as
-// unequal, so each one is read through its neutral value (#762).
-bool request_moves_choice(const RequestSampling & r) {
-    return r.temp.value_or(0.0f) > 0.0f || r.repeat_penalty.value_or(1.0f) != 1.0f ||
-           r.frequency_penalty.value_or(0.0f) != 0.0f || r.presence_penalty.value_or(0.0f) != 0.0f ||
-           !r.logit_bias.empty();
-}
 
 using detail::batch_fill;
 using detail::PrefillTally;
@@ -552,6 +543,9 @@ struct Session::Impl {
     // Whether the template takes several tool calls in one turn: what a request that does not say
     // gets (GenerateRequest::parallel_tool_calls). Read once at open(), like think_ctl.
     bool parallel_tool_calls = false;
+    // The reasoning-effort levels the template renders and the ones it raises on, read once at open()
+    // like think_ctl: what a request's GenerateRequest::reasoning_effort is checked against.
+    detail::EffortLevels effort_levels;
     bool backend_inited = false;
     // What release_file_mappings left behind on purpose; released only after `model` is gone
     // (its teardown still unmaps/closes what it believes is its mapping; see mapping_release.h).
@@ -579,12 +573,6 @@ struct Session::Impl {
     // conversation that has held an image runs without a draft until it is cleared (said once).
     bool media_in_conversation = false;
     bool media_spec_logged = false;
-    // A draft is accepted by the target's argmax, so a request that asks to choose otherwise (a
-    // temperature, a penalty, a bias: request_moves_choice) is decoded without one, and the draft
-    // context, which then misses that turn, sits out the conversation until it is cleared, as it does
-    // for an image (said once).
-    bool sampled_in_conversation = false;
-    bool request_sampling_logged = false;
     // What a refused cut of the KV rolls back to (context_checkpoints.h). They describe a prefix of
     // kv, so they go wherever it goes.
     detail::ContextCheckpoints checkpoints;
@@ -595,7 +583,6 @@ struct Session::Impl {
         kv.clear();
         checkpoints.clear();
         media_in_conversation = false;
-        sampled_in_conversation = false;
     }
     // Keep the first n tokens of the KV and drop the rest. Where the memory refuses the cut, or a
     // sliding window has already let go of what the cut would read (memory_covers), the
@@ -810,8 +797,11 @@ bool Session::render_chat(const GenerateRequest & req, std::string & prompt, std
     }
     try {
         // The same inputs a turn builds (Turn::render_prompt), from the request's messages alone.
+        error = detail::effort_refusal(req.reasoning_effort, req.think, im.effort_levels);
+        if (!error.empty()) return false;
         common_chat_templates_inputs inputs;
-        detail::build_turn_inputs(inputs, detail::to_common_messages(req.messages), req.think, im.think_ctl);
+        detail::build_turn_inputs(inputs, detail::to_common_messages(req.messages), req.think, im.think_ctl,
+                                  req.reasoning_effort, im.effort_levels);
         detail::add_tools(inputs, req.tools, req.tool_choice, req.parallel_tool_calls, im.parallel_tool_calls);
         inputs.json_schema = req.json_schema;
         prompt = common_chat_templates_apply(im.chat_tmpls.get(), inputs).prompt.str();
@@ -1061,6 +1051,8 @@ void Session::cancel() {
     impl_->cancel_requested.store(true, std::memory_order_relaxed);
 }
 
+using detail::opening_stopped;
+
 // What open()'s steps hand one another: the request, the facts settled so far, and the caller's
 // error out-parameter. A step that fails sets the error through fail() and returns false, and
 // open() stops there, so a step never runs after one that failed — the same early returns the
@@ -1096,6 +1088,7 @@ struct Session::Impl::Opening {
         error = std::move(msg);
         return false;
     }
+    bool stopped() { return opening_stopped(cfg, error); }
 };
 
 // Load with the layout the streamer requires: file-backed mmap, no repack (a repacked
@@ -1123,6 +1116,8 @@ struct Session::Impl::Opening {
 // by the same rules as the model it stands beside.
 bool Session::Impl::load_model(Opening & o, llama_model ** reference) {
     const SessionConfig & cfg = o.cfg;
+    // dt:open.load.admit
+    if (o.stopped()) return false;
     llama_model_params mparams = llama_model_default_params();
     // A device we are not using should not be in the room. Left registered, the scheduler hands it
     // every node it can execute - the weightless ones especially - purely because it is there, and
@@ -1271,14 +1266,23 @@ bool Session::Impl::load_model(Opening & o, llama_model ** reference) {
     // like one that hangs (#775). A line where the copy starts and where it ends, and one at each tenth
     // reached a second or more after the last, with the time taken, says which of the two it is and how
     // fast the weights reach their memory; a copy that takes no time (a model left mapped) says two
-    // lines. Never stops the load.
+    // lines.
+    //
+    // It is also where a load a person stopped ends: llama.cpp asks progress_callback as it reads the
+    // file in, and a false answer ends the open there instead of reading gigabytes nobody wants any
+    // more. The flag is the caller's (EngineHost raises it on cancel and unload), borrowed for the
+    // call. A lambda with no capture is a function pointer, so the boundary stays llama.cpp's public one.
     struct LoadProgress {
+        const std::atomic<bool> * stop = nullptr;
         clock_t_::time_point t0 = clock_t_::now();
         clock_t_::time_point last = t0;
         int next = 0; // the next tenth to report
     } progress;
-    mparams.progress_callback = [](float done, void * ud) {
+    progress.stop = cfg.stop;
+    // dt:open.load.stop
+    mparams.progress_callback = [](float done, void * ud) -> bool {
         auto * p = static_cast<LoadProgress *>(ud);
+        if (p->stop && p->stop->load(std::memory_order_relaxed)) return false;
         const int tenth = (int) (done * 10.0f);
         if (tenth < p->next) return true;
         const auto now = clock_t_::now();
@@ -1302,7 +1306,16 @@ bool Session::Impl::load_model(Opening & o, llama_model ** reference) {
         }
     }
     llama_model * m = llama_model_load_from_file(cfg.model_path.c_str(), mparams);
-    if (!m) return o.fail("could not load the model: " + cfg.model_path);
+    // dt:open.load.failed
+    if (!m) {
+        if (o.stopped()) return false;
+        return o.fail("could not load the model: " + cfg.model_path);
+    }
+    // dt:open.load.completed
+    if (o.stopped()) {
+        llama_model_free(m);
+        return false;
+    }
     if (reference) {
         *reference = m;
         return true;
@@ -1324,12 +1337,17 @@ bool Session::Impl::load_model(Opening & o, llama_model ** reference) {
             !ggml_backend_dev_by_name(cfg.spec.draft_device.c_str()))
             return o.fail("{draft-device} names no device this build has: " + cfg.spec.draft_device);
         std::vector<ggml_backend_dev_t> draft_devices;
-        const llama_model_params hp =
-            detail::draft_file_model_params(draft_kind, cfg.spec, mparams.devices, draft_devices);
+        llama_model_params hp = detail::draft_file_model_params(draft_kind, cfg.spec, mparams.devices, draft_devices);
+        // The same stop as the model's own load (dt:open.load.stop); its log lines were said already.
+        hp.progress_callback = mparams.progress_callback;
+        hp.progress_callback_user_data = mparams.progress_callback_user_data;
         llama_model * h = llama_model_load_from_file(file.c_str(), hp);
-        if (!h)
+        // dt:open.load.mtp-head.failed
+        if (!h) {
+            if (o.stopped()) return false;
             return o.fail(std::string("could not load ") + (cfg.spec.is_mtp() ? "{mtp-head}" : "{drafter-file}") +
                           ": " + file);
+        }
         model_dft.reset(h);
         if (!draft_kind.is_head() && !common_speculative_are_compatible(m, h))
             return o.fail("{drafter-file} was not made for this model: its vocabulary differs from the model's "
@@ -1342,7 +1360,7 @@ bool Session::Impl::load_model(Opening & o, llama_model ** reference) {
                                                                    : "on " + cfg.spec.draft_device;
         log_printf(LogLevel::Info, "draft file: %s (%s), %s", file.c_str(), draft_kind.name().c_str(), home.c_str());
     }
-    return true;
+    return !o.stopped();
 }
 
 // The model's answers on the devices its layers were opened on, against the side that would serve it
@@ -1498,6 +1516,7 @@ bool Session::Impl::read_model(Opening & o) {
             // it is settled once here rather than re-derived on every turn.
             think_ctl = detail::probe_think_control(chat_tmpls.get());
             parallel_tool_calls = detail::template_parallel_tool_calls(chat_tmpls.get());
+            effort_levels = detail::template_effort_levels(chat_tmpls.get());
         } catch (const std::exception & e) {
             log_printf(LogLevel::Warn, "chat template unavailable (%s); using raw prompts", e.what());
             chat_on = false;
@@ -3103,9 +3122,9 @@ void Session::Impl::note_request_mix(const RunSummary & sum) {
             trials.host_wide_seconds += sum.prefill_seconds;
         }
         // Filed under the sides this load opened with (served_sides), so only a turn that ran as they
-        // say: not one whose conversation turned the draft off (an image, a request that samples),
-        // nor one on a width trial's narrowed graph, which computes every side's prompt slower.
-        const bool draft_off_here = cfg.spec.enabled() && (media_in_conversation || sampled_in_conversation);
+        // say: not one whose conversation turned the draft off (an image), nor one on a width trial's
+        // narrowed graph, which computes every side's prompt slower.
+        const bool draft_off_here = cfg.spec.enabled() && media_in_conversation;
         if (sum.prefill_seconds > 0.0 && !draft_off_here && cfg.trial.width_side != 0) {
             trials.served_wide_tokens += sum.n_prompt;
             trials.served_wide_seconds += sum.prefill_seconds;
@@ -3365,7 +3384,16 @@ std::unique_ptr<Session> Session::open(const SessionConfig & cfg,
     const std::string & device = cfg.trial.answer_device;
     const auto t0 = clock_t_::now();
     AnswerCheck check;
-    std::unique_ptr<Session> self = open_placed(cfg, error, route_trace, compute_trace, io_trace, &check);
+    // Every placement attempt borrows the outer call's stop flag, even an explicit fallback that
+    // was constructed before the caller supplied it. The lambda owns no stop state beyond open().
+    const auto place = [&](const SessionConfig & attempt, AnswerCheck * answer) {
+        return detail::open_attempt(cfg, attempt, error, [&](const SessionConfig & c) {
+            return open_placed(c, error, route_trace, compute_trace, io_trace, answer);
+        });
+    };
+    std::unique_ptr<Session> self = place(cfg, &check);
+    // dt:open.entry.stopped
+    if (opening_stopped(cfg, error)) return nullptr;
     // dt:open.entry
     if (!check.ran) {
         // A plan that moved the model onto a device gives the configuration its other part
@@ -3386,7 +3414,9 @@ std::unique_ptr<Session> Session::open(const SessionConfig & cfg,
                    placed_on.c_str(), error.c_str(), (unsigned long long) free_mib);
         const double first_s = secs(t0, clock_t_::now());
         const std::string first_error = error;
-        self = open_placed(*cfg.fallback, error, route_trace, compute_trace, io_trace, nullptr);
+        self = place(*cfg.fallback, nullptr);
+        // dt:open.unopened.stopped
+        if (opening_stopped(cfg, error)) return nullptr;
         if (!self) {
             error = "the model could not be opened on " + placed_on + " (" + first_error +
                     "), nor as the plan's other configuration: " + error;
@@ -3415,8 +3445,9 @@ std::unique_ptr<Session> Session::open(const SessionConfig & cfg,
     // The plan's own other part where it has one (SessionConfig::fallback), else this same
     // configuration on the cores.
     // dt:open.reopen
-    self = open_placed(cfg.fallback ? *cfg.fallback : detail::on_cores(cfg), error, route_trace, compute_trace,
-                       io_trace, nullptr);
+    self = place(cfg.fallback ? *cfg.fallback : detail::on_cores(cfg), nullptr);
+    // dt:open.reopen.stopped
+    if (opening_stopped(cfg, error)) return nullptr;
     if (!self) {
         error = "the model was not kept on " + device +
                 (check.cores_faster                         ? ", which the CPU decodes it faster than"
@@ -3454,6 +3485,8 @@ std::unique_ptr<Session> Session::open_placed(const SessionConfig & cfg,
                                               IComputeTraceSink * compute_trace,
                                               IIoTraceSink * io_trace,
                                               AnswerCheck * check) {
+    // dt:open.placed.admit
+    if (opening_stopped(cfg, error)) return nullptr;
     // Create the session first so its Impl destructor owns backend teardown from this point
     // on: any failure below returns nullptr, destroying `self`, which frees the backend once.
     std::unique_ptr<Session> self(new Session());
@@ -3472,17 +3505,20 @@ std::unique_ptr<Session> Session::open_placed(const SessionConfig & cfg,
     Impl::Opening o{cfg, error, route_trace, compute_trace, io_trace};
 
     // The order is load-bearing; each step's comment says what it needs from the ones before.
-    if (!im.load_model(o)) return nullptr;
+    // dt:open.steps
+    if (o.stopped() || !im.load_model(o)) return nullptr;
     detail::log_memory_snapshot("model-loaded");
-    if (!im.read_model(o)) return nullptr;
-    if (!im.build_hook(o)) return nullptr;
-    if (!im.create_contexts(o)) return nullptr;
+    if (o.stopped() || !im.read_model(o)) return nullptr;
+    if (o.stopped() || !im.build_hook(o)) return nullptr;
+    if (o.stopped() || !im.create_contexts(o)) return nullptr;
+    if (o.stopped()) return nullptr;
     // With a device expert cache the answers are compared once it is armed (below), so what is checked
     // is the device computing the experts from it, not the context before it.
     const bool check_after_cache = cfg.moe.device_cache_mb > 0;
     const auto run_answer_check = [&]() -> bool {
         check->ran = true;
         check->result = im.compare_device_answer(o);
+        if (o.stopped()) return false;
         if (check->result.verdict != detail::DeviceAnswer::Verdict::Confirmed) {
             error = "the device's answers for this model were not confirmed";
             return false;
@@ -3499,14 +3535,16 @@ std::unique_ptr<Session> Session::open_placed(const SessionConfig & cfg,
     if (check && !cfg.trial.answer_device.empty() && !check_after_cache && !run_answer_check()) return nullptr;
     im.build_sampler(cfg);
     im.install_abort_callback();
-    if (!im.init_speculation(o)) return nullptr;
+    // dt:open.steps.spec
+    if (o.stopped() || !im.init_speculation(o)) return nullptr;
     // dt:open.stream
-    if (cfg.moe.enabled && !im.bind_streaming(o)) return nullptr;
+    if (cfg.moe.enabled && (o.stopped() || !im.bind_streaming(o))) return nullptr;
     // dt:open.unstreamed-record
-    if (records_unstreamed(cfg) && !im.arm_unstreamed_record(o)) return nullptr;
+    if (records_unstreamed(cfg) && (o.stopped() || !im.arm_unstreamed_record(o))) return nullptr;
     // dt:open.host-buffer
-    if (!cfg.moe.expert_host_buffer.empty() && !im.stage_experts_in_host_buffer(o)) return nullptr;
-    if (cfg.moe.device_cache_mb > 0 && !im.arm_device_cache(o)) return nullptr;
+    if (!cfg.moe.expert_host_buffer.empty() && (o.stopped() || !im.stage_experts_in_host_buffer(o))) return nullptr;
+    // dt:open.steps.device-cache
+    if (cfg.moe.device_cache_mb > 0 && (o.stopped() || !im.arm_device_cache(o))) return nullptr;
     // The cache starts filled with what this model decoded most often, from its own routing record
     // (MoeStreamConfig::device_cache_warm): the experts a short session would otherwise upload on their
     // first touch. Nothing is evicted, so the slots past the record's experts stay free. What it cost
@@ -3528,14 +3566,18 @@ std::unique_ptr<Session> Session::open_placed(const SessionConfig & cfg,
     }
     // dt:open.answer-check-cache
     if (check && !cfg.trial.answer_device.empty() && check_after_cache) {
-        if (!run_answer_check()) return nullptr;
+        if (o.stopped() || !run_answer_check()) return nullptr;
         // Here no context is made again after the check: its sequence leaves the KV and the recurrent
         // state as it decoded them. The data is cleared too, not only the cells: a recurrent state left
         // in its buffer changed the first request's text.
         llama_memory_clear(llama_get_memory(im.ctx.get()), /*data=*/true);
     }
-    if (im.prefill && !im.open_prefill_device(o)) return nullptr;
-    if (im.prefill && cfg.prefill.verify && !im.confirm_prefill_device(o)) return nullptr;
+    // dt:open.steps.prefill
+    if (im.prefill && (o.stopped() || !im.open_prefill_device(o))) return nullptr;
+    // dt:open.steps.prefill-check
+    if (im.prefill && cfg.prefill.verify && (o.stopped() || !im.confirm_prefill_device(o))) return nullptr;
+    // dt:open.steps.ready
+    if (o.stopped()) return nullptr;
     im.arm_decode_traces(o);
     im.arm_trials();
     // What came of the prefill device asked for, for the record of this model (MeasuredKnobs::prefill):
@@ -3630,6 +3672,8 @@ struct Session::Impl::Turn {
     common_chat_parser_params parse_params;
     detail::ToolGrammar grammar;        // the template's grammar, off when it has none
     std::vector<llama_token_data> cand; // the full candidate list, built only when the grammar refuses
+    // GenerateRequest::reasoning_budget over the template's reasoning span; off when unlimited.
+    detail::ReasoningBudget reasoning_budget;
     // The prompt as tokens, images included as spans of placeholders (prompt_stream.h); `tokens`
     // is the flat list the text paths read, the same storage.
     detail::MediaInput::Tokenized tk;
@@ -3702,6 +3746,9 @@ struct Session::Impl::Turn {
         double c0 = 0.0, c1 = 0.0;
         int n_acc = 0;
         bool eog_hit = false;
+        // Under a sampling chain, the draw that rejected a draft: the next token, already drawn from
+        // row n_acc (draw_draft). LLAMA_TOKEN_NULL while the next token is still to be drawn.
+        llama_token drawn = LLAMA_TOKEN_NULL;
     };
 
     Turn(Impl & im_, const GenerateRequest & req_, RunResult & res_)
@@ -3739,10 +3786,6 @@ struct Session::Impl::Turn {
         const SamplingConfig & d = im.cfg.sampling;
         // dt:req.sampler
         if (!req.sampling && !d.penalized()) return true;
-        // A turn that drafts asked nothing that moves the choice (prefill turned the draft off for one
-        // that did), and the session's own penalties are refused with speculation (validate): it decodes
-        // greedily, as a draft is checked.
-        if (spec_on) return true;
         static const RequestSampling unset{};
         const RequestSampling & r = req.sampling ? *req.sampling : unset;
         for (const auto & b : r.logit_bias)
@@ -3792,6 +3835,24 @@ struct Session::Impl::Turn {
     // ── stop text (GenerateRequest::stop) ──
     bool stop_hit = false;
     detail::AnswerStart answer_start; // a stop is matched in the answer, never in the reasoning before it
+
+    // Under a sampling chain a draft is checked against a draw, not the argmax: the token the
+    // unspeculated run would emit at row i, drawn by the same chain in the same order (sample(), which
+    // also holds it to the grammar). A draw that differs is the next token: it is kept in s.drawn and
+    // not drawn again from that row, so every emitted token costs exactly one draw and the chain's RNG,
+    // penalty window and grammar move as they do without speculation. The one exception is a turn that
+    // ends while it holds draws not yet emitted (a stop inside an accepted group, a cancel): the chain
+    // is then a few draws ahead. llama.cpp's common_sampler_sample_and_accept_n, on the public
+    // llama_sampler API.
+    // LLAMA_TOKEN_NULL: the draw failed the turn (sample_next said why).
+    llama_token draw_draft(Step & s, int i) {
+        const llama_token kept = tok; // the token being verified; sample_next writes tok
+        if (!sample_next(i)) return LLAMA_TOKEN_NULL;
+        const llama_token want = tok;
+        tok = kept;
+        if (want != im.draft_buf[i]) s.drawn = want;
+        return want;
+    }
 
     bool sample_next(int32_t row) {
         try {
@@ -3853,6 +3914,10 @@ struct Session::Impl::Turn {
             prompt = req.prompt;
             return true;
         }
+        // A level the template is known to raise on is the request's to fix, said before anything changes.
+        const std::string effort_err =
+            detail::effort_refusal(req.reasoning_effort, req.think && req.grammar.empty(), im.effort_levels);
+        if (!effort_err.empty()) return fail(RunError::InvalidRequest, effort_err);
         try {
             if (replace) {
                 history_before = std::move(im.chat_history);
@@ -3871,8 +3936,8 @@ struct Session::Impl::Turn {
             // template, so no marker for any family is spelled out here. See thinking_control.h.
             common_chat_templates_inputs inputs;
             // A grammar holds the answer from its first token, so the model is asked not to reason first.
-            prefilled_answer =
-                detail::build_turn_inputs(inputs, im.chat_history, req.think && req.grammar.empty(), im.think_ctl);
+            prefilled_answer = detail::build_turn_inputs(inputs, im.chat_history, req.think && req.grammar.empty(),
+                                                         im.think_ctl, req.reasoning_effort, im.effort_levels);
             // The tools go to the template, which writes them in the syntax this model was trained
             // on, and the parser built from the same call reads the model's calls back out.
             if (replace)
@@ -3884,6 +3949,9 @@ struct Session::Impl::Turn {
             parse_params = detail::build_parse_params(cp, im.vocab);
             message_delimiters = cp.message_delimiters;
             message_delimiters.tokenize(im.vocab);
+            // Armed over the template's own span before a request grammar takes the generation prompt
+            // away: a turn the prompt opens inside the span counts from its first token.
+            reasoning_budget.init(cp, im.vocab, req.reasoning_budget);
             // The request's own grammar stands for the template's: whole, from the answer's first
             // token, which is where the generation prompt ends.
             // dt:req.render.grammar
@@ -4140,18 +4208,6 @@ struct Session::Impl::Turn {
             spec_on = false;
             driver_on = false;
         }
-        if (req.sampling && request_moves_choice(*req.sampling)) im.sampled_in_conversation = true;
-        // dt:req.sampled-spec-off
-        if (im.sampled_in_conversation && (spec_on || driver_on)) {
-            if (!im.request_sampling_logged) {
-                im.request_sampling_logged = true;
-                log_printf(LogLevel::Info, "speculation is off for a conversation whose requests sample: a draft is "
-                                           "accepted by the model's own argmax, so a request's sampling is applied "
-                                           "without one. It is back with a new conversation");
-            }
-            spec_on = false;
-            driver_on = false;
-        }
         // With a prefill device the prompt goes in one ubatch per decode, so each graph's width is one
         // we chose and can place: wide pieces on the device, a narrow tail on the CPU. Left to
         // llama_decode, a batch would be split into ubatches whose last one could be one token wide —
@@ -4348,7 +4404,16 @@ struct Session::Impl::Turn {
         const float * lg = llama_get_logits_ith(ctx, row);
         llama_sampler * chain = sampler();
         llama_token t = chain ? llama_sampler_sample(chain, ctx, row) : argmax(lg, im.n_vocab);
+        // A reasoning span past its budget is closed by the template's own close, one token at a time,
+        // whatever the model would have chosen (common_sampler's reasoning-budget sampler). The draw
+        // above still ran, so a seeded chain advances as it would have.
+        // dt:req.reasoning-budget
+        if (reasoning_budget.active()) {
+            const llama_token f = reasoning_budget.forced();
+            if (f != LLAMA_TOKEN_NULL) t = f;
+        }
         if (!grammar.active()) {
+            reasoning_budget.accept(t);
             if (req.n_probs > 0) tok_probs = position_logprobs(lg, im.n_vocab, im.vocab, t, req.n_probs);
             return t;
         }
@@ -4378,6 +4443,7 @@ struct Session::Impl::Turn {
         // and accept() switches the grammar off with a warning while the parser fallback still holds.
         if (constrained() && !grammar.allows(t)) return LLAMA_TOKEN_NULL;
         grammar.accept(t);
+        reasoning_budget.accept(t);
         if (req.n_probs > 0) tok_probs = position_logprobs(lg, im.n_vocab, im.vocab, t, req.n_probs);
         return t;
     }
@@ -4479,20 +4545,28 @@ struct Session::Impl::Turn {
     // ── accept ──
     // `tok` was settled before the decode, so it is confirmed unconditionally. Each draft is
     // confirmed only while it matches what the target itself would have produced at that
-    // position — no approximation enters here. The batch's arithmetic is still not bit-identical
-    // to a single-token pass, so a near-tie can land differently; see docs/mtp.md.
+    // position: its argmax, or under a sampling chain a draw from it (draw_draft). No approximation
+    // enters here. The batch's arithmetic is still not bit-identical to a single-token pass, so a
+    // near-tie can land differently, and under a chain so can a draw; see docs/mtp.md.
     bool accept(Step & s) {
         confirmed.clear();
         confirmed.push_back(tok);
         confirmed_probs.clear();
         if (req.n_probs > 0) confirmed_probs.push_back(tok_probs);
+        llama_sampler * const chain = sampler(); // null: greedy, a draft is checked against the argmax
         for (int i = 0; i < s.n_draft; ++i) {
-            const llama_token want = argmax(llama_get_logits_ith(ctx, i), im.n_vocab);
+            const llama_token want = chain ? draw_draft(s, i) : argmax(llama_get_logits_ith(ctx, i), im.n_vocab);
+            if (want == LLAMA_TOKEN_NULL) return false; // the draw failed the turn
             // dt:req.accept
             if (want != im.draft_buf[i]) break;
-            // A draft the grammar refuses ends the group here, and the next token is sampled from
-            // this same row under the grammar, exactly as it would have been without speculation.
-            if (grammar.active()) {
+            // Greedy, a draft the budget would not have let through (its close is being forced) ends the
+            // group, and the next token is the forced one, sampled from this row as without speculation.
+            // A draw already went through the budget, forced close and count included (sample()).
+            if (!chain && !reasoning_budget.allows(want)) break;
+            // Greedy, a draft the grammar refuses ends the group here, and the next token is sampled
+            // from this same row under the grammar, exactly as it would have been without speculation.
+            // A draw was held to the grammar when it was drawn (sample()).
+            if (!chain && grammar.active()) {
                 if (!grammar.allows(want)) break;
                 grammar.accept(want);
                 if (constrained() && !grammar.active()) {
@@ -4500,6 +4574,7 @@ struct Session::Impl::Turn {
                     return fail(RunError::InvalidOutput, "the response grammar rejected a drafted token");
                 }
             }
+            if (!chain) reasoning_budget.accept(want);
             ++s.n_acc; // accepted: it is in the KV whether or not the caller gets to see it
             if (llama_vocab_is_eog(im.vocab, want)) {
                 s.eog_hit = true; // end-of-generation is never emitted, here as on the plain path
@@ -4735,11 +4810,15 @@ struct Session::Impl::Turn {
             if (s.eog_hit || stop_hit || (constrained() && n_gen >= n_predict)) break;
             // The accepted group is now KV-resident, and the logits at the first unverified position
             // hold the target's own continuation — the next token, arrived at for free. Off the
-            // speculative path the row index stays -1, exactly as before: one token, one row.
+            // speculative path the row index stays -1, exactly as before: one token, one row. A draw
+            // that rejected a draft already took that row's token, and it is not drawn twice.
             n_past += 1 + s.n_acc;
             const int32_t row = s.wide ? s.n_acc : -1;
             logits = llama_get_logits_ith(ctx, row);
-            if (!sample_next(row)) return false;
+            if (s.drawn != LLAMA_TOKEN_NULL)
+                tok = s.drawn;
+            else if (!sample_next(row))
+                return false;
         }
         return true;
     }

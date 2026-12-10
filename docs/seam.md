@@ -1,6 +1,6 @@
 # The seam: how we hook llama.cpp without forking it
 
-Everything that connects BigMoeOnEdge to llama.cpp goes through two public mechanisms.
+The serial expert streamer connects to llama.cpp through two public mechanisms.
 This file documents the exact contract so it can be re-verified when the submodule is
 updated.
 
@@ -59,6 +59,20 @@ its control flow. It stays inside the same callback contract; nothing is patched
 `gguf_init_from_file(..., no_alloc=true)` + `gguf_get_data_offset` +
 `gguf_get_tensor_offset` (all public) give each tensor's absolute byte offset in the file,
 without loading any tensor data. We match these to the captured tensors by name.
+
+## Model-load cancellation (public API)
+
+`llama_model_params.progress_callback` and `progress_callback_user_data` borrow the opening
+caller's atomic stop flag (`SessionConfig::stop`). The callback returns false after cancellation,
+so llama.cpp aborts the weight load and owns cleanup of that failed load. The main model, the
+answer-check reference and a separate MTP head use the same flag. Native placement fallbacks
+inherit the outer open's flag, not an unrelated flag from the fallback configuration.
+
+The engine also checks between opening stages and before accepting a placement. A cancelled open
+returns no session with "the load was stopped", without treating it as a device-failure verdict.
+The callback does not interrupt metadata parsing, context allocation, driver calls, warm-ups or
+dense copies in the middle of their work; these can finish before the next cooperative check.
+No llama.cpp patch or submodule change is needed for this contract.
 
 ## 3. The expert-ready hook (fork extension)
 
@@ -277,6 +291,17 @@ suggestion it can decline (LFM2.5 does), while a model that declares none separa
 structurally and cannot. Both facts come from the loaded model, never from its name.
 `tests/think_control_test.cpp` pins all of it against the vendored templates, again with no model.
 
+How *hard* a model reasons crosses the same two places. A reasoning effort (`--reasoning-effort`, a
+request's `reasoning_effort`) is handed to the template as its `reasoning_effort` variable through
+`common_chat_templates_inputs::chat_template_kwargs`, as llama-server hands it; what the engine knows of
+a template's levels it reads from `common_chat_templates_get_caps` (`reasoning_effort_levels`,
+`reasoning_effort_rejected`), so `core/` holds no list of levels. A reasoning budget
+(`--reasoning-budget`, a request's `reasoning_budget_tokens`) is `common/reasoning-budget.h`'s sampler
+(`common_reasoning_budget_init`, `_get_state`), built in `chat_parse.cpp` over the span the applied
+template declares (`thinking_start_tag`, `thinking_end_tags`) and applied in the session's own
+sampling step beside the tool grammar, since the session does not use `common_sampler`. Both are
+`common`, re-read on every bump; `think_control_test` and `chat_messages_test` cover them.
+
 ### Request-local output constraints
 
 The server maps `response_format` and the top-level `json_schema` field to a serialized schema
@@ -316,9 +341,9 @@ saved beside it with `common_speculative_get_state`, as the server does. See [se
 Only the two sources that draft with weights cross into `common`: the model's head (`--mtp`) and a
 draft model in a file of its own (`--drafter`, [drafter.md](drafter.md)), and they cross in one
 place, `core/src/engine/draft_driver`. That module asks `common_speculative_types_from_gguf` what a
-draft file is and builds the driver for it, so no other file of the engine names a kind of drafter. The verify half of the loop — the wide batch, the argmax
-acceptance, the KV rollback — is written against public `llama.h` alone, and so is the n-gram draft
-source, which is why `--ngram` needs nothing from `common` at all. `core/include/bmoe/ngram_draft.h`
+draft file is and builds the driver for it, so no other file of the engine names a kind of drafter. The verify half of the loop — the wide batch, the
+acceptance against the argmax or a draw, the KV rollback — is written against public `llama.h` alone,
+and so is the n-gram draft source, which is why `--ngram` needs nothing from `common` at all. `core/include/bmoe/ngram_draft.h`
 does not even include `llama.h`: it is written over `int32_t` token ids, which is what `llama_token`
 is, so the drafting policy stays on the pure-policy side of the seam and is unit-tested with no model
 and no native backend (`tests/ngram_test.cpp`). See [ngram.md](ngram.md).
