@@ -40,7 +40,7 @@ The engine (`bmoe-server`) may not start programs on Android, and upstream's pho
 
 ## Release
 
-- Version 1.0.0-beta.6 (versionCode 105), on BigMoeOnEdge 0.53.0, targetSdk 36, native libraries 16 KB-aligned.
+- Version 1.0.0-beta.7 (versionCode 106), on BigMoeOnEdge 0.55.1, targetSdk 36, native libraries 16 KB-aligned.
 - Release builds are signed with the upload key in `C:\Users\Alex\DarkProof-keys` through
   `examples/android/keystore.properties` (both outside git). Debug builds keep the debug key.
 - Store texts, privacy policy, Data safety and content-rating notes: `darkproof/store/`.

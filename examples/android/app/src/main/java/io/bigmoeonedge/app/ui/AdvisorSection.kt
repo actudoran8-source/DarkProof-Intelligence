@@ -67,7 +67,7 @@ fun AdvisorSection(
         }
         shown.forEach { r ->
             AdvisorRowView(
-                r, checks[r.id], expanded = open == r.id,
+                r, checks[r.id], expanded = open == r.id, online = online,
                 onToggle = { open = if (open == r.id) "" else r.id },
                 action = { action(r.id, r.check) },
             )
@@ -81,7 +81,7 @@ fun AdvisorSection(
 }
 
 @Composable
-private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean, onToggle: () -> Unit, action: @Composable () -> Unit) {
+private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean, online: Boolean, onToggle: () -> Unit, action: @Composable () -> Unit) {
     val c = r.check
     Column(
         Modifier.fillMaxWidth().background(tokens.surface, SheetCorner).border(1.dp, if (expanded) tokens.accent else tokens.line, SheetCorner)
@@ -99,6 +99,8 @@ private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean,
                         color = if (r.tone == "err") MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
                     )
                     state is CheckState.Failed -> Hint("Not checked")
+                    // DarkProof: before the person allows the checks, nothing is being checked.
+                    !online && state == null -> Hint("Not checked yet")
                     else -> Hint("Checking…")
                 }
             }
@@ -115,6 +117,7 @@ private fun AdvisorRowView(r: AdvisorRow, state: CheckState?, expanded: Boolean,
                     if (c.kept) Hint(KEPT_TEXT)
                 }
                 state is CheckState.Failed -> Hint("Could not be checked now.")
+                !online && state == null -> Hint("Not checked yet: the button above asks Hugging Face.")
                 else -> Hint("Checking…")
             }
         }
