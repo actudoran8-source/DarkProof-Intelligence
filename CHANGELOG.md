@@ -4,6 +4,78 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/), and the project aims to follow
 Semantic Versioning.
 
+## [0.55.1] - 2026-12-10
+
+### Changed
+
+- **Every setting that names a device is a list of this machine's devices.** Device backends,
+  Draft device and Check the device's answers were text boxes that wanted a backend's own name
+  (`MTL0`, `CUDA0`); they now list the devices the server found, by the names their backends
+  declare, with Automatic first like Writing the answer and Reading your message: Device backends
+  ticks any of them, the other two pick one or none. On the web UI, the desktop app, Android and
+  iOS, since the lists come from `GET /api/params`. `bmoe-cli` takes the same names as before.
+
+### Fixed
+
+- **Machine draws its parts again.** In 0.55.0 the storage, memory and processor plates on Machine
+  were empty boxes: the drawing, now shared with the walk, collapsed to nothing inside a plate. It
+  fills the plate again, on the web UI and the desktop app.
+- **Machine no longer scrolls into a blank page.** In 0.55.0 the walk's hidden "about ..." labels
+  for screen readers sat at their place in the flow with nothing to hold them, so the whole window
+  grew past the app and scrolled into an empty grey page below it. They are pinned to a corner now.
+- **Machine's lines join the parts they link.** On Android and iOS each line started below a
+  part's words rather than at its picture, so it hung between the plates with a gap at both ends; the
+  line now leaves from the foot of the picture and meets the next one square. On a narrow window the
+  web UI and the desktop app ran the line to the speed straight across a device the run does not
+  use; it now goes round that device, down the mat's margin.
+
+## [0.55.0] - 2026-12-10
+
+### Changed
+
+- **Machine walks through the settings of this machine, part by part** (web, Android, iOS). The Choices tab on
+  Machine is now a walk with one step per part the plan decides: where it runs and its threads,
+  expert streaming, prefill, the expert cache, memory, prefetch, speculative decoding and
+  diagnostics. Each step shows the picture of its part, what the plan chose (Change prices a value
+  before it is kept, as before), then the step's other settings, the deeper ones folded, with Back
+  and Next. Settings → Engine keeps what the answer is (length, thinking, context, sampling,
+  quality trades) and a card that opens Machine. A link to a machine setting lands on its step. The
+  parameter table says where each group goes with two new fields in `/api/params`, `group_place`
+  (`answer` or `machine`) and `group_part` (`compute`, `memory`, `storage`), so no front-end names a
+  group. The compute threads moved from Generation to Where it runs.
+- **Every setting is explained in one short line** (#866). The help of each engine setting, which
+  `bmoe-cli --help`, `--describe-params` and every settings screen show, now says in at most 25
+  words what the setting does, its unit and what 0, -1 or empty mean. The note under a form row is
+  at most two sentences on when to change it. The help of all 109 settings went from 3,504 words
+  (median 29, longest 91) to 1,935 (median 19, longest 25). The measurement rows share one line,
+  "Set by the plan. Output unchanged.", instead of repeating it in their own words. How each setting
+  works stays in `docs/settings.md`, which gains the context checkpoints, image tokens and the
+  cache brake. A unit test holds every help to one line of 25 words and every note to two sentences.
+
+### Fixed
+
+- **A reasoning effort the template does not know is refused in words.** A level outside the ones
+  llama.cpp's template analyzer tries (`"bogus"`, say) went to the template, which raised, and the
+  answer was the template engine's trace (a `400`, or in a stream an `error` event after an empty
+  answer). It is now the same refusal as for a level the template is known to raise on, naming the
+  levels it takes ("it takes low, high, xhigh"), read from the template as before: no level is listed
+  in the engine, and a level the template renders is never refused.
+- **A card that holds layers says it computes the tokens.** On Machine, a card with layers read
+  "Layers and prompt" and the host alone "Tokens", as if the card sat idle while an answer was
+  written; its layers, and the experts in its cache, are computed there on every token. Its badge is
+  now "Layers, prompt and tokens" (or "Layers and tokens"), as the tokens lane already said, on every UI.
+- **Machine says what a plan that fits does, in plain words.** A model that fits in memory read
+  "Streaming declined: what is left on the host fits in this machine's residency budget; ..." as the
+  page's title; it now reads "The whole model fits in memory: nothing streams.", and the planner's
+  reason stays in `decline_reason` and the decisions.
+- **The list of what Apply changed reads as settings.** On the phone a long value squeezed its label
+  to a letter per line; the value now wraps in its own half (Android) or beside a label that keeps its
+  width (iOS). A switch reads on or off instead of true or false, and a setting that had no value says
+  "not set" instead of a blank, on every UI.
+- **Models no longer shows "Get your first model" with a model loaded.** A server started with `-m`
+  on a file outside the model folders listed no model of its own and offered the first-model steps
+  above the loaded one; the web UI, Android and iOS now skip them while a model is loaded.
+
 ## [0.54.0] - 2026-12-09
 
 ### Added

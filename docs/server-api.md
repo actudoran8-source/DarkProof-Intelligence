@@ -414,8 +414,8 @@ template) and that the rows of the machine's devices list them (below). Each ele
 
 ```json
 {"key": "cache-mb", "label": "Expert cache", "type": "int", "group": "cache",
- "group_label": "Expert cache", "group_help": "The memory that keeps experts once read, ...",
- "group_order": 5, "level": "basic", "form": true, "scope": "session", "help": "...",
+ "group_label": "Expert cache", "group_help": "RAM that keeps experts once read, ...",
+ "group_order": 5, "group_place": "machine", "level": "basic", "form": true, "scope": "session", "help": "...",
  "flag": "--cache-mb", "min": 0, "unit": "MiB", "typical": {"min": 1500, "max": 8192},
  "special": [{"value": 0, "label": "off"}], "accepts_auto": true, "default": "auto"}
 ```
@@ -436,7 +436,12 @@ tokens"). A form shows the groups in `group_order` (a
 row's place in the array is not its group's: a group's rows need not be contiguous), each under its
 short `group_label` and its one-line `group_help`. `group_read_only: true` marks a group a client
 sets with a control of its own (the model file, from the model list), which a settings form shows
-without editing; the field is absent otherwise. The prompt's reads are their own group, `prefill`;
+without editing; the field is absent otherwise. `group_place` says where a front-end shows the
+group: `answer` (what the reply is: its length, thinking, sampling, quality trades) in Settings,
+`machine` (how this machine runs it: devices and threads, streaming, cache, memory, speculation,
+diagnostics) on the Machine screen beside the plan. `group_part` (`compute`, `memory` or `storage`;
+absent otherwise) names the part of the machine a `machine` group is about, whose picture a front-end
+shows beside it. The prompt's reads are their own group, `prefill`;
 the devices the prompt and the answer run on are `devices` ("Where it runs").
 
 A row whose choices are the machine's own devices (`devices`, "Writing the answer", and
@@ -471,7 +476,12 @@ does), and each card. `devices` with one card is a list, `cpu` ("Processor only"
 processor's own name where it declares one) and that card ("Processor and" its label); with two or
 more it is `"multiple": true` with `"empty_value": "cpu"` and `"empty_label": "Processor only"`, its
 `choices` the cards alone: a form ticks any of them and stores their names joined by `,` in the
-choices' order (every card ticked is every name, not `all`), or `empty_value` with none ticked. `automatic` is not a value: a form shows `automatic_label` first, selected while the
+choices' order (every card ticked is every name, not `all`), or `empty_value` with none ticked. The rows that name devices one by one, by their backends' own names, are sent the same way:
+`device-list` ("Device backends") is `"multiple": true` over every device a backend registered,
+each backend of a card on its own and the processor left out, with `"empty_value": ""` and
+`"empty_label": "Every device it finds"`; `draft-device` and `trial-device-answer` are one device
+each, the processor included, after a first choice `""` that says what none means ("Spread over the
+model's devices", "No check"). `automatic` is not a value: a form shows `automatic_label` first, selected while the
 key is not in `user_keys`, and choosing it sends `{"reset": [key]}` so the plan decides; a form adds
 what Automatic comes to now: the decision's `now_text` where the plan gives one (below), else the label
 of the choice the plan's decision or the value in force names.
@@ -481,7 +491,8 @@ who computes that phase in this plan, the prompt's lane for `prefill-device` and
 `devices` (`summary.lanes`), named as the rows name the devices. With no prompt device on a machine
 whose cards hold layers, that is the cards, not the processor.
 `bmoe-cli --describe-params` lists the same rows as the table has them (`devices` with its
-`auto|all|cpu` choices, `prefill-device` as text), without the machine's devices.
+`auto|all|cpu` choices, `prefill-device`, `device-list`, `draft-device` and `trial-device-answer` as
+text), without the machine's devices.
 
 ### `GET /api/config`
 
@@ -541,7 +552,7 @@ Request fields that are read:
 | `return_progress` | llama-server's field: while the prompt is prefilled, streamed chunks with an empty assistant delta and `prompt_progress: {total, cache, processed, time_ms}`, one before the first piece and one after each. `cache` is the part the context already held; `processed` reaches `total - cache`. |
 | `max_tokens` / `max_completion_tokens` | default: the `n-predict` parameter (also for `null` and `0`), whose server default `0` means no ceiling but the context. Clamped to that parameter's upper bound; a negative or non-integer value is refused with `400`. It is a ceiling, not a reservation: the answer gets at most what the context has left after the prompt and then stops with `finish_reason: "length"`. Only a conversation that leaves no room at all is refused, with `400`. |
 | `think`, `chat_template_kwargs.enable_thinking`, `reasoning_effort` | thinking on or off, most specific first: this server's own `think` (bool), the template argument llama.cpp clients send, then `reasoning_effort` (or `chat_template_kwargs.reasoning_effort`), where `"none"` or `"off"` turns it off and any other level turns it on. Default: on, unless the person set the `think` parameter (a launch flag or a saved setting), which then holds; a `reasoning-effort` parameter the person set decides it the same way. A client that never asks gets the model's own reasoning, as from a llama.cpp server. |
-| `reasoning_effort` (the level) | passed to the chat template as `reasoning_effort`, as typed: templates that read it use it, others ignore it. Absent, the `reasoning-effort` parameter; empty passes nothing and the template's default holds. A level goes only to a turn that thinks; `"none"` and `"off"` go only to one that does not, and only where the template lists them among its own levels, as llama-server does. A level the template is known to raise on is a `400` naming the levels it takes. |
+| `reasoning_effort` (the level) | passed to the chat template as `reasoning_effort`, as typed: templates that read it use it, others ignore it. Absent, the `reasoning-effort` parameter; empty passes nothing and the template's default holds. A level goes only to a turn that thinks; `"none"` and `"off"` go only to one that does not, and only where the template lists them among its own levels, as llama-server does. A level the template is known to raise on is a `400` naming the levels it takes, and so is a level the template's analyzer never tried that the template then raises on (in a stream, the same words as its `error` event). |
 | `reasoning_budget_tokens` (or `thinking_budget_tokens`) | llama-server's field: the most tokens the reasoning span may take before the server closes it with the template's own close and the model answers. `0`: no reasoning tokens; `-1` or absent: the `reasoning-budget` parameter (no limit by default). Below `-1` or not an integer is a `400`. A model whose template declares no reasoning span is unaffected. |
 | `response_format` | `{"type":"json_object"}` requests JSON object output; `{"type":"json_schema","json_schema":{"schema":{...}}}` supplies a schema. Omitted, `null` or `{"type":"text"}` leaves the top-level `json_schema` unchanged; without one, output is ordinary text. See the support boundary below. |
 | `json_schema` | llama.cpp-compatible top-level schema for this request. A JSON object supplies schema keywords; `null` or omission adds no constraint. An empty object defaults to `{"type":"object"}`. |
@@ -1586,9 +1597,11 @@ shows is here: `label`, `badge`, `rate_text`, `why`, the sentences. A code besid
 (`phase`, `uses`, `status`, `devices_none`) is for a UI to pick a colour by, never to word itself,
 so a stage or a role the server adds reaches every UI with no UI change:
 
-- `summary.sentence` is what the plan decided, in a sentence; `summary.lanes` which device names
+- `summary.sentence` is what the plan decided, in a sentence, in the regime's words (a plan that
+  declines streaming because the model fits says so, and `decline_reason` keeps the planner's
+  reason); `summary.lanes` which device names
   compute the prompt and the tokens (a device holding layers in memory of its own is on the
-  tokens lane beside the host; a device that shares the host's memory and runs the whole model, the
+  tokens lane beside the host, and its `uses` and badge name `tokens` too; a device that shares the host's memory and runs the whole model, the
   plan's `shared-device` decision, is on both lanes alone). The prompt lane is the prefill device
   where one is armed; else that whole-model device; else the devices holding layers, where the run
   lets the backends take a wide graph's matmuls (`offloads_wide_matmuls`, the rule the session loads

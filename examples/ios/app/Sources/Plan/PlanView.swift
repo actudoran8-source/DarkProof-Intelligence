@@ -5,7 +5,7 @@ import SwiftUI
 /// it decided for the chosen model, read top down as the Android app reads it: the verdict; Measure
 /// again and Apply; the machine as the model moves through it on the mat (storage, memory, the
 /// devices in use, each on its picture's plate in its role's colour, and the speed, large), the
-/// devices left out folded under it; the choices grouped; the command. One layout for every machine and the same one on every
+/// devices left out folded under it; the choices as a walk through the machine's parts; the command. One layout for every machine and the same one on every
 /// front-end: each block is a list of whatever the plan holds, and every word in it is the
 /// server's; a code beside a word only picks a colour. The plan itself lives in the engine, which
 /// reads it again when a session opens and when a turn ends, so this screen only draws it.
@@ -43,6 +43,23 @@ struct PlanView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            page
+                // A link to a row about how this machine runs the model lands on its step.
+                .onChange(of: nav.machineTarget) { _ in landStep(proxy) }
+                .onAppear { landStep(proxy) }
+        }
+    }
+
+    /// Once the walk has opened the step a link points at, the step is scrolled into view.
+    private func landStep(_ proxy: ScrollViewProxy) {
+        guard nav.machineTarget != nil, plan?.available == true else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) {
+            withAnimation { proxy.scrollTo(MachineWalkView.stepAnchor, anchor: .top) }
+        }
+    }
+
+    private var page: some View {
         Page {
             if !planner { Banner(text: "This build does not include the hardware planner.", color: Palette.err) }
             if let target {
@@ -146,7 +163,7 @@ struct PlanView: View {
         SectionTitle(ScreenWords.choices)
         Text(ScreenWords.choicesHint)
             .font(.ui(13)).foregroundStyle(Palette.muted)
-        PlanDecisions(decisions: p.decisions, openSetting: nav.openSetting, editable: true)
+        MachineWalkView(plan: p)
         if !p.args.isEmpty { Fold(title: "Command") { CommandText(text: p.reproduceLine) } }
         // The planner's whole account is copied for a bug report, not shown: every line of it has
         // a worded twin on this screen.
@@ -238,9 +255,10 @@ struct PlanView: View {
                 ForEach(changes) { c in
                     Button { nav.openSetting(c.key) } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text(c.label).font(.ui(15)).foregroundStyle(Palette.accentInk).underline()
-                            Text(c.from.isEmpty ? "" : c.from).font(.ui(13)).foregroundStyle(Palette.muted)
-                            Text("→ \(c.to)").font(.ui(13)).foregroundStyle(Palette.text)
+                            // The label keeps its width: a long value wraps beside it, never the label.
+                            Text(c.label).font(.ui(15)).foregroundStyle(Palette.accentInk).underline().layoutPriority(1)
+                            Text("\(c.from) → \(c.to)").font(.ui(13)).foregroundStyle(Palette.text)
+                                .frame(maxWidth: .infinity, alignment: .trailing).multilineTextAlignment(.trailing)
                             Spacer(minLength: 0)
                         }
                         .contentShape(Rectangle())
@@ -404,7 +422,8 @@ private struct MachineMat: View {
         VStack(alignment: .leading, spacing: 0) {
             MatPart(colour: Palette.storage, picture: p.host?.storagePicture, title: "Storage",
                     figure: f.storageGbs.map { String(format: "%.1f", $0) }, unit: "GB/s",
-                    sub: p.modelFileBytes > 0 ? "Holds the model, \(Bytes.label(p.modelFileBytes))" : "Holds the model") {}
+                    sub: p.modelFileBytes > 0 ? "Holds the model, \(Bytes.label(p.modelFileBytes))" : "Holds the model",
+                    out: Palette.storage) {}
             MatConnector(colour: Palette.storage,
                          caption: p.streamingDeclined ? "The model is read from here once, as it loads."
                              : "The parts of the model not in memory are read from here while it writes.")
@@ -413,7 +432,9 @@ private struct MachineMat: View {
                     figure: held.map { String($0.split(separator: " ").first ?? "") },
                     unit: held.map { "\($0.split(separator: " ").last ?? "") held" } ?? "",
                     sub: pool?.estimated == true ? "An even share of the devices' sum" : "",
-                    open: p.pools.isEmpty ? nil : $memoryOpen)
+                    open: p.pools.isEmpty ? nil : $memoryOpen,
+                    // Opened, the memory's rows come between, as the words that no device is used do.
+                    out: (memoryOpen && !p.pools.isEmpty) || (used.isEmpty && !p.devicesNoneText.isEmpty) ? nil : Palette.memory)
             {
                 if let pool { PoolBar(pool: pool) }
             }
@@ -453,7 +474,8 @@ private struct MachineMat: View {
                     let d = used[i]
                     if i > 0 { MatConnector(colour: Palette.memory) }
                     MatPart(colour: Palette.compute, picture: d.picture, title: d.description.isEmpty ? d.name : d.description,
-                            note: !d.description.isEmpty && d.description != d.name ? d.name : "")
+                            note: !d.description.isEmpty && d.description != d.name ? d.name : "",
+                            out: i < used.count - 1 ? Palette.memory : Palette.compute)
                     {
                         if !d.badge.isEmpty { JobBadge(text: d.badge) }
                         if !d.rateText.isEmpty { Text(d.rateText).font(.ui(12)).foregroundStyle(Palette.text).onMat() }
@@ -487,11 +509,18 @@ private struct MatPart<Content: View>: View {
     var unit = ""
     var sub = ""
     var open: Binding<Bool>?
+    /// The line the part is left by: from the plate's foot down the rest of the row, so it meets the
+    /// connector below with no gap. Nil where words, not a line, follow the part.
+    var out: Color?
     @ViewBuilder var content: Content
 
     var body: some View {
         let row = HStack(alignment: .top, spacing: 12) {
-            Plate(picture: picture)
+            VStack(spacing: 0) {
+                Plate(picture: picture)
+                if let out { Rectangle().fill(out).frame(width: 4).frame(maxHeight: .infinity) }
+            }
+            .frame(width: MatSize.plate.width)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .center, spacing: 6) {
                     RoleKey(colour: colour)
@@ -518,6 +547,8 @@ private struct MatPart<Content: View>: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        // As tall as its words, no taller: the rail under the plate fills exactly that.
+        .fixedSize(horizontal: false, vertical: true)
         if let open {
             Button {
                 withAnimation(.easeInOut(duration: 0.15)) { open.wrappedValue.toggle() }
@@ -538,7 +569,8 @@ private struct MatConnector: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
-            RoundedRectangle(cornerRadius: 2).fill(colour).frame(width: 4).frame(width: MatSize.plate.width)
+            // Square ends: a part's rail and this line read as one.
+            Rectangle().fill(colour).frame(width: 4).frame(width: MatSize.plate.width)
             if !caption.isEmpty {
                 Text(caption).font(.ui(12, weight: .semibold)).foregroundStyle(Palette.text)
                     .fixedSize(horizontal: false, vertical: true).onMat().padding(.vertical, 6)
@@ -829,6 +861,199 @@ struct PlanDecisions: View {
     }
 }
 
+/// How this machine runs the model, as a walk through its parts (docs/screens.md, "Choices"): one
+/// step per group the server places on the machine (`group_place`), each with the picture of the
+/// part it is about (`group_part`), in a row of numbered steps that scrolls sideways. The open step
+/// lists the plan's decisions in it first, each changed where it is read as before, then the group's
+/// other settings, the deeper ones folded, with Back and Next naming the steps on either side. The
+/// plan's notes close the walk. Every word is the server's or `ScreenWords`'. The web UI's
+/// `DecisionWizard.svelte`.
+private struct MachineWalkView: View {
+    @EnvironmentObject private var engine: Engine
+    @EnvironmentObject private var nav: Navigator
+    let plan: PlanResult
+    @State private var at = 0
+    /// The key a link landed on: its decision opens and its field takes the focus.
+    @State private var landed: String?
+    @State private var failure: String?
+
+    static let stepAnchor = "machine-step"
+
+    private var steps: [MachineWalk.Step] {
+        MachineWalk.steps(plan.decisions, params: engine.params, userKeys: engine.config?.userKeys ?? [])
+    }
+
+    var body: some View {
+        let all = steps
+        let notes = plan.decisions.filter { $0.group == "notes" }
+        let others = MachineWalk.outside(plan.decisions, params: engine.params, steps: all)
+        VStack(alignment: .leading, spacing: Grid.m) {
+            if all.isEmpty && others.isEmpty {
+                Text("The plan made no choice that is a setting.").font(.ui(15)).foregroundStyle(Palette.muted)
+            } else if !all.isEmpty {
+                let i = min(at, all.count - 1)
+                path(all, open: i)
+                step(all[i], index: i, all: all).id(Self.stepAnchor)
+            }
+            if !others.isEmpty {
+                heading(ScreenWords.machineOthers)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(others, id: \.knob) { d in
+                        DecisionRow(decision: d, openSetting: nav.openSetting, editable: true, startOpen: d.knob == landed)
+                    }
+                }
+            }
+            if !notes.isEmpty {
+                Fold(title: "Notes", count: notes.count, hint: "What the plan measured and weighed. None of these is a setting.") {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(notes.indices, id: \.self) { DecisionRow(decision: notes[$0], openSetting: nav.openSetting) }
+                    }
+                }
+            }
+        }
+        .onAppear(perform: land)
+        .onChange(of: nav.machineTarget) { _ in land() }
+        .onChange(of: engine.params.count) { _ in land() }
+    }
+
+    /// A link to one row opens its step, once.
+    private func land() {
+        guard let key = nav.machineTarget, !engine.params.isEmpty else { return }
+        nav.machineTarget = nil
+        let all = steps
+        if let i = MachineWalk.stepOf(all, key: key) {
+            at = i
+        } else if !MachineWalk.outside(plan.decisions, params: engine.params, steps: all).contains(where: { $0.knob == key }) {
+            return
+        }
+        landed = key
+    }
+
+    private func go(_ i: Int) {
+        withAnimation(.easeInOut(duration: 0.15)) { at = i }
+        landed = nil
+        failure = nil
+    }
+
+    // MARK: the row of steps
+
+    private func path(_ all: [MachineWalk.Step], open: Int) -> some View {
+        ScrollViewReader { row in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: Grid.s) {
+                    ForEach(Array(all.enumerated()), id: \.element.id) { n, s in
+                        chip(s, number: n + 1, on: n == open) { go(n) }.id(s.id)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .onChange(of: open) { n in withAnimation { row.scrollTo(all[n].id, anchor: .center) } }
+            .onAppear { row.scrollTo(all[open].id, anchor: .center) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(ScreenWords.machinePath)
+    }
+
+    private func chip(_ s: MachineWalk.Step, number: Int, on: Bool, action: @escaping () -> Void) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 6)
+        return Button(action: action) {
+            HStack(spacing: Grid.s) {
+                picture(s.part, size: CGSize(width: 40, height: 28))
+                Text("\(number)").font(.figure(13)).foregroundStyle(Palette.muted)
+                Text(s.label).font(.ui(14, weight: .semibold)).foregroundStyle(on ? Palette.text : Palette.muted)
+                    .lineLimit(1)
+                if s.yours > 0 {
+                    Text(ScreenWords.stepYours(s.yours)).font(.ui(11)).foregroundStyle(Palette.accentInk).lineLimit(1)
+                }
+            }
+            .padding(.vertical, 6)
+            .padding(.leading, 6)
+            .padding(.trailing, 10)
+            .frame(minHeight: 44)
+            .background(shape.fill(on ? Palette.surface2 : Palette.surface))
+            .overlay(shape.stroke(on ? Palette.accent : Palette.line, lineWidth: 1))
+            .contentShape(shape)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    /// The part a step is about, as the mat draws it: the device that writes the answer, the memory,
+    /// the storage; an icon for a step about no one part.
+    @ViewBuilder
+    private func picture(_ part: String, size: CGSize) -> some View {
+        if let pic = MachineWalk.picture(plan, part: part) {
+            Plate(picture: pic, size: size)
+        } else {
+            Image(systemName: "gearshape").font(.system(size: size.height * 0.6))
+                .foregroundStyle(Palette.text).frame(width: size.width, height: size.height)
+        }
+    }
+
+    // MARK: the open step
+
+    private func step(_ s: MachineWalk.Step, index i: Int, all: [MachineWalk.Step]) -> some View {
+        VStack(alignment: .leading, spacing: Grid.s) {
+            HStack(alignment: .center, spacing: Grid.m) {
+                picture(s.part, size: CGSize(width: 72, height: 48))
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(ScreenWords.stepOf(i + 1, all.count)).font(.figure(12)).foregroundStyle(Palette.muted)
+                    Text(s.label).font(.display(18)).foregroundStyle(Palette.text)
+                    if !s.help.isEmpty {
+                        Text(s.help).font(.ui(13)).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+            }
+            if !s.decisions.isEmpty {
+                heading(ScreenWords.stepDecided)
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(s.decisions, id: \.knob) { d in
+                        DecisionRow(decision: d, openSetting: nav.openSetting, editable: true, startOpen: d.knob == landed)
+                    }
+                }
+            }
+            if !s.rows.isEmpty {
+                heading(ScreenWords.stepSettings)
+                rows(s.rows, showLevel: false)
+            }
+            if !s.more.isEmpty {
+                Fold(title: ScreenWords.stepMore(s.more.count), open: s.more.contains { $0.key == landed }, boxed: false) {
+                    rows(s.more, showLevel: true)
+                }
+            }
+            if let failure { Text(failure).font(.ui(12)).foregroundStyle(Palette.err) }
+            HStack(spacing: Grid.s) {
+                if i > 0 {
+                    Button(ScreenWords.stepBack(all[i - 1].label)) { go(i - 1) }.buttonStyle(.appSecondary)
+                }
+                Spacer(minLength: 0)
+                if i < all.count - 1 {
+                    Button(ScreenWords.stepNext(all[i + 1].label)) { go(i + 1) }.buttonStyle(.appPrimary)
+                }
+            }
+            .padding(.top, Grid.s)
+        }
+        .card(padding: 12)
+    }
+
+    private func heading(_ text: String) -> some View {
+        Text(text).font(.ui(13, weight: .semibold)).foregroundStyle(Palette.muted).padding(.top, Grid.s)
+    }
+
+    /// The step's rows with the field Settings draws for each.
+    private func rows(_ specs: [ParamSpec], showLevel: Bool) -> some View {
+        let decisions = Dictionary((engine.config?.plan ?? []).map { ($0.knob, $0) }, uniquingKeysWith: { _, last in last })
+        let reload = Set(engine.config?.reloadKeys ?? [])
+        return VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(specs.enumerated()), id: \.element.key) { n, spec in
+                if n > 0 { Rectangle().fill(Palette.line).frame(height: 1) }
+                ParamRow(spec: spec, showLevel: showLevel, decision: decisions[spec.key],
+                         needsReload: reload.contains(spec.key), focusRequest: landed == spec.key, onError: { failure = $0 })
+            }
+        }
+    }
+}
+
 /// One decision: its label, value and source; on a tap the one-line brief, the full reason behind
 /// Why, and the way to the setting.
 private struct DecisionRow: View {
@@ -836,9 +1061,16 @@ private struct DecisionRow: View {
     let decision: PlanDecision
     var openSetting: (String) -> Void
     var editable = false
-    @State private var open = false
+    @State private var open: Bool
     @State private var why = false
     @State private var failure: String?
+
+    init(decision: PlanDecision, openSetting: @escaping (String) -> Void, editable: Bool = false, startOpen: Bool = false) {
+        self.decision = decision
+        self.openSetting = openSetting
+        self.editable = editable
+        _open = State(initialValue: startOpen)
+    }
 
     /// The parameter table's editable row for this decision's knob, nil where there is none.
     private var spec: ParamSpec? {

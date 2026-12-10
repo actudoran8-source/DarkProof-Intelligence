@@ -37,6 +37,28 @@ static void check(bool ok, const std::string & what) {
     }
 }
 
+constexpr size_t kHelpWordsMax = 25;
+constexpr size_t kDetailsSentencesMax = 2;
+
+static size_t words(const std::string & s) {
+    std::istringstream in(s);
+    std::string w;
+    size_t n = 0;
+    while (in >> w)
+        ++n;
+    return n;
+}
+
+// A sentence ends at '.', '!' or '?' followed by a space, as the forms split a help (helpParts):
+// "llama.cpp" and "0.95" do not end one.
+static size_t sentences(const std::string & s) {
+    if (s.empty()) return 0;
+    size_t n = 1;
+    for (size_t i = 0; i + 1 < s.size(); ++i)
+        if ((s[i] == '.' || s[i] == '!' || s[i] == '?') && s[i + 1] == ' ') ++n;
+    return n;
+}
+
 // Parse argv the way a front-end does: known flags through the table, nothing else expected here.
 static bool parse(RunConfig & cfg, const std::vector<std::string> & argv, std::string & err) {
     for (size_t i = 0; i < argv.size(); ++i) {
@@ -124,6 +146,12 @@ int main() {
         check(!d.flag.empty() || !d.switches.empty(), d.key + ": reachable from the command line");
         // A person reads a form row's help on a phone with nobody to ask: it explains itself (#468).
         check(!d.form || !d.details.empty(), d.key + ": a form row has details");
+        // The help is one line of --help and the details a short note under a form row (#866): the
+        // mechanism goes to docs/settings.md, never into the table.
+        check(words(d.help) <= kHelpWordsMax && d.help.find('\n') == std::string::npos,
+              d.key + ": help is one line of at most " + std::to_string(kHelpWordsMax) + " words");
+        check(sentences(d.details) <= kDetailsSentencesMax,
+              d.key + ": details are at most " + std::to_string(kDetailsSentencesMax) + " sentences");
         // A form offers every basic row, and nothing still pending an A/B or kept for tests.
         if (d.level == ParamLevel::Basic) check(d.form, d.key + ": a basic row is in the form");
         if (d.level == ParamLevel::Experimental || d.level == ParamLevel::Debug)
@@ -549,7 +577,7 @@ int main() {
                       std::string::npos &&
                   row_of(one, "devices").find("{\"value\":\"cpu\",\"label\":\"Processor only\"}") !=
                       std::string::npos &&
-                  one.find("\"multiple\"") == std::string::npos,
+                  row_of(one, "devices").find("\"multiple\"") == std::string::npos,
               "with one card, the answer's row is a list; a processor with no name of its own is the processor");
         const std::string named_cpu = params_json(
             RunConfig{}, {{"CPU", "Some Processor 9000", true, "", "CPU"}, {"GPU0", "A card", false, "", "Metal"}});
@@ -601,6 +629,31 @@ int main() {
                             "\"Wrong results\",\"why\":\"Its results did not match the host's.\"}}") !=
                   std::string::npos,
               "a plan's verdict goes beside the device's choice");
+        // The rows that name devices one by one offer them too, by their backends' own names: the list
+        // llama.cpp may use ticks any of them, a draft or a check names one, the processor included.
+        {
+            const std::string js = params_json(RunConfig{}, one_card);
+            const std::string list = row_of(js, "device-list");
+            check(list.find("\"type\":\"choice\"") != std::string::npos &&
+                      list.find("{\"value\":\"CUDA0\",\"label\":\"Card X, CUDA\"}") != std::string::npos &&
+                      list.find("{\"value\":\"Vulkan0\",\"label\":\"Card X, Vulkan\"}") != std::string::npos &&
+                      list.find("\"value\":\"CPU\"") == std::string::npos &&
+                      list.find("\"multiple\":true,\"empty_value\":\"\",\"empty_label\":\"Every device it finds\"") !=
+                          std::string::npos &&
+                      list.find("\"automatic\":true") != std::string::npos,
+                  "device-list: every backend's device, ticked, none meaning every device");
+            for (const char * key : {"draft-device", "trial-device-answer"}) {
+                const std::string one = row_of(js, key);
+                check(one.find("\"type\":\"choice\"") != std::string::npos &&
+                          one.find("\"choices\":[{\"value\":\"\",\"label\":\"") != std::string::npos &&
+                          one.find("{\"value\":\"CPU\",\"label\":\"Processor\"}") != std::string::npos &&
+                          one.find("{\"value\":\"Vulkan0\",\"label\":\"Card X, Vulkan\"}") != std::string::npos &&
+                          one.find("\"multiple\"") == std::string::npos,
+                      std::string(key) + ": one device by name, or none first");
+            }
+            check(row_of(params_json(RunConfig{}), "draft-device").find("\"type\":\"text\"") != std::string::npos,
+                  "draft-device without the machine's devices stays text");
+        }
         // The words a plan's lanes are named by are the rows' own.
         const std::vector<ParamChoice> labels = device_labels(one_card);
         bool cpu_named = false;
@@ -645,6 +698,18 @@ int main() {
         }
         check(typed, "params_json writes a number or bool row only with a value of its type");
     }
+
+    // Every group says where a front-end shows it, and only a machine group names a part of the
+    // machine: a front-end places and pictures the groups from these alone, never from their names.
+    for (const ParamDesc & d : params()) {
+        const std::string place = param_group_place(d.group);
+        const std::string part = param_group_part(d.group);
+        check(place == "answer" || place == "machine", d.key + ": its group has a place");
+        check(part.empty() || place == "machine", d.key + ": only a machine group names a part");
+        check(part.empty() || part == "compute" || part == "memory" || part == "storage", d.key + ": a known part");
+    }
+    check(std::string(param_group_place(find_param("threads")->group)) == "machine",
+          "the compute threads are the machine's, not the answer's");
 
     if (failures) {
         std::printf("\n%d check(s) FAILED\n", failures);
