@@ -5,7 +5,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0"></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20·%20arm64-3ddc84" alt="Android 10+, arm64">
-  <img src="https://img.shields.io/badge/status-beta%201.0.0--beta.6-orange" alt="Beta">
+  <img src="https://img.shields.io/badge/status-beta%201.0.0--beta.7-orange" alt="Beta">
   <a href="https://github.com/Helldez/BigMoeOnEdge"><img src="https://img.shields.io/badge/fork%20of-BigMoeOnEdge-555" alt="Fork of BigMoeOnEdge"></a>
 </p>
 
