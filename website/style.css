@@ -39,6 +39,12 @@ nav.links a:hover { color: var(--text); text-decoration: none; }
 h1 { font-size: clamp(38px, 5.2vw, 64px); line-height: 1.05; margin: 18px 0 18px; letter-spacing: -.02em; }
 h1 .accent { background: linear-gradient(90deg, var(--teal), var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .lead { font-size: 20px; color: #cbd5e1; max-width: 36em; }
+.nowrap { white-space: nowrap; }
+.models-label { margin: 18px 0 8px; color: var(--muted); font-size: 14px; font-weight: 650; text-transform: uppercase; letter-spacing: .06em; }
+.models { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.models li { background: var(--card); border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; font-size: 15px; font-weight: 600; color: #fff; }
+.models li span { color: var(--teal); font-weight: 500; font-size: 12px; margin-left: 4px; }
+.models-more { margin: 10px 0 0; color: #cbd5e1; font-size: 16px; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 28px 0 14px; }
 .fine { color: var(--muted); font-size: 14px; }
 .phone { justify-self: center; width: min(320px, 100%); border-radius: 34px; padding: 10px; background: #1b1d2e; border: 2px solid #3b4270; box-shadow: 0 0 60px rgba(34, 211, 238, .25); }
