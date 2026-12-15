@@ -42,7 +42,7 @@ From Google's Data safety guidance (paraphrased, with the parts that decide this
 | Is all of the user data collected by your app encrypted in transit? | **Yes** | `res/xml/network_security_config.xml` sets `cleartextTrafficPermitted="false"` for everything except 127.0.0.1/localhost (the app's own engine), and the native downloader only accepts `https://` URLs (`server/download_policy.cpp`). Keep it that way: the custom-tool JavaScript runtime and the SearXNG setting must stay HTTPS-only, or this answer must become **No**. |
 | Do you provide a way for users to request that their data is deleted? | **Yes** | Requests via the contact channel in the privacy policy (GitHub issues, plus the email once added), and reports are deleted automatically within 90 days. Only valid if the 90-day deletion is actually done (see checklist). |
 | Account creation (if asked: which account creation methods does your app support?) | **My app does not allow users to create an account** | No accounts. No account-deletion URL is needed. |
-| (If asked) URL where users can request deletion of some or all data without deleting an account | https://actudoran8-source.github.io/DarkProof-Intelligence/privacy.html | The "Your rights" and "Contact" sections. |
+| (If asked) URL where users can request deletion of some or all data without deleting an account | https://darkproof.ai/privacy | The "Your rights" and "Contact" sections. |
 | Independent security review (MASA) | **No** | Not done. |
 | Families / children badge | Not applicable | Target audience 18+. |
 
@@ -107,7 +107,7 @@ listing would show "Location" and "App activity" either way.
 |---|---|
 | Ads | **No, my app does not contain ads** |
 | Advertising ID | **No** (the app does not use it; the merged Play manifest has no `com.google.android.gms.permission.AD_ID`. Re-check after adding any library.) |
-| Privacy policy URL | https://actudoran8-source.github.io/DarkProof-Intelligence/privacy.html |
+| Privacy policy URL | https://darkproof.ai/privacy |
 
 ## Section 5: Permissions declarations
 

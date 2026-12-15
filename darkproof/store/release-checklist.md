@@ -106,11 +106,11 @@ Ordered from account creation to production. Prepared 2026-12-03; every requirem
       2.3x the short; for recommendation eligibility at least 4 at 1080 x 1920 px (9:16).
 - [ ] Tick the AI-generated label on any graphic made with AI tools.
 - [ ] Category: Productivity (or Tools); tags; contact email (required); website
-      https://actudoran8-source.github.io/DarkProof-Intelligence/
+      https://darkproof.ai/
 
 ## 6. App content (Policy > App content)
 
-- [ ] **Privacy policy URL:** https://actudoran8-source.github.io/DarkProof-Intelligence/privacy.html
+- [ ] **Privacy policy URL:** https://darkproof.ai/privacy
 - [ ] **App access:** all functionality is available without login. Give reviewers instructions:
       "On first start, open Models and download the default small model (needs Wi-Fi and free
       storage), then chat. Tools are in Settings > Tools; the Report button is under each answer."

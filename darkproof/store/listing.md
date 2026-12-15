@@ -51,7 +51,7 @@ Good to know
 • AI models can give wrong, outdated or offensive answers. Check important information and do not rely on answers for medical, legal or financial decisions. Use the Report button on any answer to tell the developer about harmful output.
 • The app is intended for adults.
 
-Privacy policy: https://actudoran8-source.github.io/DarkProof-Intelligence/privacy.html
+Privacy policy: https://darkproof.ai/privacy
 ```
 
 Notes on the full description:
@@ -75,8 +75,8 @@ Notes on the full description:
 ## Contact details and links (Store settings)
 
 - **Email:** required by Play; still to be added (see `release-checklist.md`).
-- **Website:** https://actudoran8-source.github.io/DarkProof-Intelligence/
-- **Privacy policy:** https://actudoran8-source.github.io/DarkProof-Intelligence/privacy.html
+- **Website:** https://darkproof.ai/
+- **Privacy policy:** https://darkproof.ai/privacy
   (entered under Policy > App content > Privacy policy).
 
 ## Graphics (prepared separately)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- DarkProof Intelligence mark (master vector). Shield = proof/vault, eye = intelligence,
+     keyhole pupil = privacy. Palette: navy #0B0F1A / #111827, teal #22D3EE, violet #8B5CF6,
+     facet indigo #312E81 @ 30%, white. Geometry is in the 108-unit adaptive-icon
+     grid (centre 54,54) shared with res/drawable/ic_launcher_foreground.xml and ic_logo.xml. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="470" height="575" viewBox="30.5 25.5 47 57.5">
+<title>DarkProof Intelligence</title>
+<defs><linearGradient id="dp0" gradientUnits="userSpaceOnUse" x1="36" y1="27" x2="72" y2="81"><stop offset="0.0" stop-color="#22D3EE" stop-opacity="1"/><stop offset="1.0" stop-color="#8B5CF6" stop-opacity="1"/></linearGradient></defs>
+<path d="M54,27.5 C60.5,31.4 67.5,32.9 72.9,33 Q75.5,33 75.5,35.6 L75.5,50 C75.5,65.5 64,75 54,81 C44,75 32.5,65.5 32.5,50 L32.5,35.6 Q32.5,33 35.1,33 C40.5,32.9 47.5,31.4 54,27.5 Z" fill="url(#dp0)"/>
+<path d="M54,27.5 C60.5,31.4 67.5,32.9 72.9,33 Q75.5,33 75.5,35.6 L75.5,50 C75.5,65.5 64,75 54,81 Z" fill="#312E81" fill-opacity="0.3"/>
+<path d="M37,53 A21.5,21.5 0 0,1 71,53 A21.5,21.5 0 0,1 37,53 Z" fill="#0B0F1A"/>
+<path d="M47.4,53 A6.6,6.6 0 1,1 60.6,53 A6.6,6.6 0 1,1 47.4,53 Z" fill="#FFFFFF"/>
+<path d="M52.878,54.038 A2.376,2.376 0 1,1 55.122,54.038 L55.98,57.092 L52.02,57.092 Z" fill="#0B0F1A"/>
+</svg>

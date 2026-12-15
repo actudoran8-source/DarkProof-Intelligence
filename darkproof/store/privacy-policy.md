@@ -1,6 +1,6 @@
 # Privacy Policy: DarkProof Intelligence
 
-**Last updated: 2026-12-03**
+**Last updated: 2026-12-15**
 
 This policy explains what happens to your information when you use DarkProof Intelligence
 (the "app", Android package `com.darkproof.intelligence`).
@@ -182,6 +182,15 @@ safety decisions. Please use the Report button to tell us about harmful output.
 The app is intended for adults (18+). It is not directed at children under 13, and we do not
 knowingly collect personal information from children. If you believe a child has sent us a report
 containing personal information, contact us and we will delete it.
+
+## This website
+
+The website <https://darkproof.ai> is a set of static pages. It sets no cookies and loads no
+analytics, advertising, fonts or scripts from anyone else. It is delivered by Cloudflare, which
+receives your IP address and the usual technical details of each request (such as your browser's
+user agent) in order to deliver the pages and protect the site against attacks; Cloudflare's privacy
+policy applies: <https://www.cloudflare.com/privacypolicy/>. We do not use these details to identify or
+profile visitors. Download links lead to GitHub, which sees your IP address when you download.
 
 ## Third-party services
 
