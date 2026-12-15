@@ -1,0 +1,14 @@
+// Cloudflare Workers Builds deploys darkproof.ai from this file (`npx wrangler deploy` on every push).
+// Static assets only: the site is the website/ folder, no Worker script runs.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "darkproof-intelligence",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./website",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "workers_dev": true,
+  "observability": { "enabled": false }
+}
