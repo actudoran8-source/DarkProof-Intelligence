@@ -14,6 +14,20 @@
       ]
     },
     {
+      "id": "medgemma-2-e4b-it-q4_k_m",
+      "title": "MedGemma-2-E4B-it",
+      "quant": "Q4_K_M",
+      "blurb": "Google's medical Gemma 4: small and dense, it runs whole in memory, about 6-10 tokens/s on a 16 GB phone. Reads images: its vision projector comes with it. Google's Health AI Developer Foundations terms apply; first-aid reference, not a diagnosis.",
+      "files": [
+        {"name": "medgemma-2-E4B-it-Q4_K_M.gguf", "bytes": 5648984352,
+         "sha256": "dd1faa93f7ad4c163101340870d38a33d16d1006701290d96fc515fe5341da6f",
+         "url": "https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF/resolve/4f44cb925ca052cb7152d759c0edfcfea68a6116/medgemma-2-E4B-it-Q4_K_M.gguf?download=true"},
+        {"name": "mmproj-medgemma-2-E4B-it-Q8_0.gguf", "bytes": 559874688,
+         "sha256": "86798ce6d3173405129548f89a0f61f1ef136e30c5d1d54fccdfcece9b3e4f4a",
+         "url": "https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF/resolve/4f44cb925ca052cb7152d759c0edfcfea68a6116/mmproj-medgemma-2-E4B-it-Q8_0.gguf?download=true"}
+      ]
+    },
+    {
       "id": "gemma-4-26b-a4b-it-q4_0",
       "title": "Gemma-4-26B-A4B-it",
       "quant": "Q4_0",
