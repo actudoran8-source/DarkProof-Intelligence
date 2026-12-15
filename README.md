@@ -178,7 +178,10 @@ Every one of those calls appears as a card in the chat that you can open.
   enough to run whole in memory, so it is much faster than the 35B models. Measured on the POCO F8
   Ultra: loaded in 4 s, writing at 6–10 tokens/s, a first-aid answer in 20–70 s, a chest X-ray
   described in 45 s.
-- On its own it answers like a hospital model: it told someone with no ambulance to call one. Our
+- **MedGemma-2-26B-A4B** is in the list too (16.4 GB + 0.8 GB): an MoE whose experts stream from
+  storage. Measured: loaded in 13 s, 3–6 tokens/s (slower as the phone warms), a first-aid answer
+  in 2–4 minutes, the same X-ray in 108 s. On its own it is more thorough than the E4B.
+- On their own both answer like hospital models: they told someone with no ambulance to call one. Our
   coming Medical pack gives it first-aid steps and no-hospital rules to answer from.
 - Google's Health AI Developer Foundations terms apply. It is a first-aid reference, not a
   diagnosis.
@@ -186,7 +189,7 @@ Every one of those calls appears as a card in the chat that you can open.
 ### 📷 Vision
 - Attach photos or take one with the camera (up to 8 per message) and ask about them: read a
   label, a sign or a document, identify a plant, describe a scene. Works offline.
-- Qwen4-35B-A3B, Qwen3.6-35B-A3B, Qwen3.8-Flash-Next and MedGemma-2-E4B download together with their vision
+- Qwen4-35B-A3B, Qwen3.6-35B-A3B, Qwen3.8-Flash-Next and both MedGemma 2 models download together with their vision
   projector. A model already on the phone without it shows **Add image reading**, which fetches
   just that file (0.6 GB; 0.9 GB for Qwen4).
 - On the phone each image takes a while to read. **Settings › Images** sets how much of a photo

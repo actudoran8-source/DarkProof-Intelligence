@@ -28,6 +28,20 @@
       ]
     },
     {
+      "id": "medgemma-2-26b-a4b-it-q4_k_m",
+      "title": "MedGemma-2-26B-A4B-it",
+      "quant": "Q4_K_M",
+      "blurb": "Google's larger medical Gemma 4: 4B active of 26B, experts stream past RAM. Stronger on its own than the E4B, about 3-6 tokens/s on a 16 GB phone. Reads images: its vision projector comes with it. Google's Health AI Developer Foundations terms apply; first-aid reference, not a diagnosis.",
+      "files": [
+        {"name": "medgemma-2-26B-A4B-it-Q4_K_M.gguf", "bytes": 16392451136,
+         "sha256": "b2fcdd1cb5c8f7d78b6996969840f0a189575258ebf9c7a27962391a37b722b9",
+         "url": "https://huggingface.co/ggml-org/medgemma-2-26B-A4B-it-GGUF/resolve/81e8c820099d82ce84cdc907dcc9618f9749e976/medgemma-2-26B-A4B-it-Q4_K_M.gguf?download=true"},
+        {"name": "mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf", "bytes": 806408160,
+         "sha256": "9ad5127bb66d916ecf690f2a72d4f1b9dc864cc51949b6859f01f5c240787889",
+         "url": "https://huggingface.co/ggml-org/medgemma-2-26B-A4B-it-GGUF/resolve/81e8c820099d82ce84cdc907dcc9618f9749e976/mmproj-medgemma-2-26B-A4B-it-Q8_0.gguf?download=true"}
+      ]
+    },
+    {
       "id": "gemma-4-26b-a4b-it-q4_0",
       "title": "Gemma-4-26B-A4B-it",
       "quant": "Q4_0",
