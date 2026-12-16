@@ -228,6 +228,8 @@ data class LocalModel(
     val projector: String = "",
     /** A companion file: the models listed that it goes with; null from a server that does not say. */
     val goesWith: List<String>? = null,
+    /** The models a projector fits that no load pairs it with by itself: chosen in Settings. */
+    val fits: List<String>? = null,
     /** A companion used only where it is chosen: the setting that names it, "" for the others. */
     val settingKey: String = "",
     val chosen: Boolean = false,
@@ -264,6 +266,7 @@ data class ModelsList(
                         role = m.optString("role", ""),
                         projector = m.optString("projector", ""),
                         goesWith = m.optJSONArray("goes_with")?.let { strings(it) },
+                        fits = m.optJSONArray("fits")?.let { strings(it) },
                         settingKey = m.optJSONObject("setting")?.optString("key", "").orEmpty(),
                         chosen = m.optJSONObject("setting")?.optBoolean("chosen", false) ?: false,
                     )
