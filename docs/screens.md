@@ -200,12 +200,19 @@ conversation with no folder.
   the drawer is closed there; on the Android and iPhone apps, while the open conversation is being
   answered, the loaded model's name (its file's, without `.gguf` or a shard suffix) sits under the
   title in small muted words.
-- **Before the first word.** Where the answer will be, while a round runs and nothing of it shows:
-  the logo breathing (still when the person asked for less motion) beside a few words on the stage,
-  "Reading your message…", "Still reading: a long message takes a while…" after 10 s, then
-  "Thinking…", and while the prompt is read a thin bar in the `seal` colour that fills with the
-  engine's own count (the `prefill` event, docs/server-api.md). No figure, and no bar for a prompt
-  under 256 tokens, read in a blink. The same on the web UI, Android and iOS.
+- **On the cutting mat.** The messages and the composer lie on the same mat as the Wizard's machine,
+  on every UI ([design.md](design.md#geometry)): it stays still while the messages scroll over it, and
+  words with no sheet of their own sit on a wash of the ground.
+- **Moe at the end of the conversation.** While a round runs, under the last message: Moe in the
+  mood of the stage ([design.md](design.md), "The mascot") beside a few words for it, "Sending…",
+  "Reading your message…" ("Still reading: a long message takes a while…" after 10 s), "Thinking…",
+  "Writing an answer" once its words show, "Waiting for you" when a tool needs a yes, and "Loading
+  the model…" before any of them while it loads. While the prompt is read a thin bar in the `seal`
+  colour fills with the engine's own count (the `prefill` event, docs/server-api.md); no figure, and
+  no bar for a prompt under 256 tokens, read in a blink. An answer not begun yet has no sheet of its
+  own. Once the answer is done Moe is glad for 2 s ("Done."), then goes, its place kept so the answer
+  being read does not jump; a stop or a failure ends on its notice instead. The same on the web UI,
+  Android and iOS.
 - **An empty conversation** on the web UI, once a local model is ready and the plan has seen the
   machine, opens on the machine itself: a strip of its parts on the cutting mat, drawn and wired as
   in the Wizard (storage, memory, every device that computes, the speed of the last answer
@@ -287,7 +294,9 @@ reads as all there is), the models for this computer, and where models live.
 - **Add a folder of models** opens a dialog in place: what a folder does (its models are listed and
   loaded where they are; nothing is copied or written there), the folder (the system's picker in
   the desktop app, a path typed in a browser), and then how many models the server found in it, or
-  that it found none and the folder stays listed. The same dialog answers "Already have models?"
+  that it found none and the folder stays listed. Where this computer's Hugging Face cache holds
+  models and is not listed yet, the dialog offers it first, by its path, with one button; the
+  first-model card says those models are there. The same dialog answers "Already have models?"
   on the first-model card, Add a folder under Where models live, and the link
   `#/models/add-folder`.
 
@@ -368,7 +377,10 @@ reads as all there is), the models for this computer, and where models live.
   each (a split set in a folder of its own); the server deletes nothing there, and the phone's app
   deletes what it may write. Catalog entries with nothing on the device are rows of the list
   for this computer (or phone), not a second list of suggestions. Files the server says are not models (`role`: a
-  projector, a draft head) are folded apart, after the models, with what they are and no Load.
+  projector, a LoRA adapter, a draft head) are folded apart, after the models, with what they are, the
+  models they go with (`goes_with`, two by name and the rest counted) and no Load. One used only where it
+  is chosen (`setting`: an adapter) has Use, or Stop using and an "In use" badge, and says it changes
+  the answers from the next load.
 - **Nothing here yet.** With no model on the device and none coming, "Get your first model" takes
   the place of the list: "Already have gguf files? Add the folder that holds them", which opens the
   folders on adding one (the system's folder dialog in the desktop app, a focused path field
@@ -383,13 +395,15 @@ reads as all there is), the models for this computer, and where models live.
   a repository is listed. Opening a result keeps the search: "Back to the results" returns to the
   same list, with the field still holding what was searched, so another repository is one tap away.
   Pick: every gguf it holds, split sets as one model, with quantisation, size and whether every
-  shard is there, and the files whose names suggest a projector or a draft head folded apart after
+  shard is there, and the files whose names suggest a projector, an adapter or a draft head folded apart after
   the models. Check: the model's header read through a range request before any download, and the
   verdict as a headline, the server's own line coloured by its code (`verdict.headline`,
   `verdict.fit`: fits here, runs without streaming, will not fit, not a model), then the facts:
   architecture, experts and top-k, layers, what stays resident and what streams, the disk needed
   against what is free, the resident floor against what this process may hold with the loaded model
-  given back. Download: one button, the model becomes a catalog entry and its download starts; its
+  given back. Where the repository has a projector for
+  the model, a tick (a switch on iOS), on by default, downloads it too, with its size; changing it checks
+  again, so the disk needed is right. Download: one button, the model becomes a catalog entry and its download starts; its
   row in Your models is scrolled into view, carries the progress, and turns to Load when it lands.
   A token field for a gated or private repository, used for the requests and kept nowhere.
 - **Any other model.** Folded under the search: a direct https link to a gguf (or to any shard of a
@@ -398,7 +412,8 @@ reads as all there is), the models for this computer, and where models live.
 - **Where models live**, folded at the foot: the models directory and the scan directories listed,
   and Add a folder, which opens the dialog above. Delete is offered for a model in the models
   directory and in a folder the person added; a folder the server was launched with is the
-  operator's and its models are never deleted from here.
+  operator's and its models are never deleted from here, and neither are those of the Hugging Face
+  cache, which other programs share: their row names the repository instead of the folder.
 - **Loading.** A load started here ends in the conversation once the model is ready (not after a
   failure); while it runs the screen shows the measuring stages, and the one banner over every
   screen says what is happening and for how many seconds. A model loaded from outside the listed
@@ -522,7 +537,7 @@ server's, beside a code the app reads for a colour.
   yourself are never changed." and, after Apply, the settings it changed, each a link to its row
   in Settings.
 - **The machine on the mat**, top to bottom as the bytes travel: storage, memory, the devices in
-  use, the speed, on the same cutting mat as the web UI (a hairline grid with ruler ticks, in the
+  use, the speed, on the same cutting mat as the web UI (a hairline grid centred on the screen, in the
   line colour). Each part is its picture on a plate (the server's `picture`, `host.storage_picture`
   and `host.memory_picture`, drawn in the text's ink from the app's own copy of the drawing; a
   picture the app does not carry leaves the plate empty) and beside it its role's key, its name and
@@ -647,7 +662,7 @@ under the words.
   choice and what runs instead (`unmet`). A switch is a switch. Every row that lists `choices` is a menu, numbers included: Automatic first with what it
   comes to now ("Automatic (now: 4 GiB)"; Default on the rows about the answer), then the values that
   fit this machine, then Custom to type another (`custom`). A row that names a file made for the model
-  (`file`: a draft model, an MTP head) lists the ones found, by their names, then "Choose a file…", which
+  (`file`: a projector, a LoRA adapter, a draft model, an MTP head) lists the ones found, by their names, then "Choose a file…", which
   opens the system's file picker; the phones copy the picked file where the engine can open it. Only a
   browser, which cannot name a file of the machine that runs the engine, takes a path there. A row whose
   choices may hold together (`multiple`: the cards the answer is written on, the devices the engine may

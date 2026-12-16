@@ -3,8 +3,10 @@
 #include "access.h"
 #include "atomic_file.h"
 #include "json_util.h"
+#include "model_files.h"
 #include "param_keys.h"
 #include "plan_view.h"
+#include "platform.h"
 #include "server_seams.h"
 
 #include "bmoe/measured_knobs.h"
@@ -162,6 +164,15 @@ ModelLibrary::FolderRefusal App::apply_model_folders(const SettingsStore::ModelF
     return lib.set_folders(dir, scans);
 }
 
+std::string App::unlisted_hf_cache() const {
+    const std::string hub = platform::hf_hub_dir();
+    std::error_code ec;
+    if (hub.empty() || !fs::is_directory(fs::u8path(hub), ec)) return "";
+    for (const std::string & root : lib.model_roots())
+        if (fs::equivalent(fs::u8path(root), fs::u8path(hub), ec)) return "";
+    return scan_model_files(hub).empty() ? "" : fs::u8path(hub).generic_u8string();
+}
+
 json App::models_object() {
     json o = lib.list();
     const SettingsStore::ModelFolders chosen = store.model_folders();
@@ -176,7 +187,18 @@ json App::models_object() {
         {"chosen_models_dir", chosen.models_dir.empty() ? "" : fs::u8path(chosen.models_dir).generic_u8string()},
         {"models_dir_at_launch", !opt.models_dir.empty()},
         {"launch_scan_dirs", launch_scans},
-        {"chosen_scan_dirs", chosen_scans}};
+        {"chosen_scan_dirs", chosen_scans},
+        {"hf_cache", unlisted_hf_cache()}};
+    // An adapter is used only where the person chooses it: the setting that names one, and whether it
+    // names this file, so a list offers the choice without knowing the parameter.
+    const std::string chosen_lora = store.config().lora.file;
+    for (json & m : o["local"]) {
+        if (m.value("role", "") != file_role_name(FileRole::Adapter)) continue;
+        std::error_code ec;
+        const bool used =
+            !chosen_lora.empty() && fs::equivalent(fs::u8path(chosen_lora), fs::u8path(m.value("path", "")), ec);
+        m["setting"] = {{"key", param_key::lora}, {"chosen", used && !ec}};
+    }
     // The models loaded here, newest first (paths as the listing spells them).
     json recent = json::array();
     for (const std::string & p : store.recent_models())
@@ -206,6 +228,14 @@ json App::config_object(const json * rejected) {
     for (const json & d : decisions.is_array() ? decisions : json::array()) {
         const ParamDesc * p = d.value("unmet", false) ? find_param(d.value("knob", "")) : nullptr;
         if (p && p->get(cfg) == d.value("value", "")) unmet[p->key] = d.value("brief", "");
+    }
+    // Nor does a file named for another model: the load leaves it out rather than fail (pair_files).
+    // dt:srv.config.unmet-file
+    for (const char * key : {param_key::mmproj, param_key::lora}) {
+        const ParamDesc * p = find_param(key);
+        const std::string named = p->get(cfg);
+        if (!named.empty() && p->get(opened) != named)
+            unmet[key] = fs::u8path(named).filename().u8string() + " is not made for this model, so it is not used.";
     }
     json o = {{"values", config_values(cfg)},
               {"user_keys", store.operator_keys()},

@@ -6,6 +6,105 @@ Semantic Versioning.
 
 ## [Unreleased]
 
+## [0.57.0] - 2026-12-16
+
+### Added
+- **Models already in the Hugging Face cache are used where they are** (#908). Adding
+  `~/.cache/huggingface/hub`, or any folder of a model in it, lists the models by name with their
+  repository, split sets too, and nothing is downloaded or copied. Where the cache holds models, Add a
+  folder of models offers it. They load from another device as well, by name and not by the hash the
+  cache keeps them under, and are never deleted from here: other programs share them.
+- **Moe says what the model is at, on every UI**: nine moods in place of four, each its own pair of
+  eyes (ready, measuring, loading, reading, writing, waiting for you, glad, error, asleep). It stands
+  at the end of a conversation for the whole round, where the plain logo showed only before the first
+  word, and is glad for a moment once the answer is done. A mood stays at least a second and Moe
+  blinks between two, so a quick change is seen; with reduced motion only the eyes change. The moods
+  and their times are in `design/logo.json` ([docs/design.md](docs/design.md), "The mascot").
+- **A model brings its projector** (#897). Adding a vision model from a Hugging Face repository downloads
+  the repository's projector with it (a tick on the check leaves it out; `"projector": false` over the
+  API), so it reads images with nothing to place by hand. Repositories all name theirs `mmproj-F16.gguf`
+  or so, and one folder keeps one of them: it is now saved under its repository's name, shared by the
+  quantizations of one repository and fetched once. **Projector file** and **Image tokens** are in Settings
+  on every UI, where they were hidden, and the first lists the ones found.
+- **LoRA adapters** (#897). `--lora FILE` and `--lora-scale` apply one adapter over a streamed or a held
+  model, gated byte for byte on every expert layout, and priced by `--auto`. On every UI an adapter is
+  listed on Models with the models it was made for, with **Use** and **Stop using**, and is in Settings;
+  none is ever applied unasked. The Hugging Face check names an adapter as one and lets it be downloaded.
+- **Models says what each companion file goes with** (#897): a projector, an adapter or a draft file names
+  the models on this machine it fits (`goes_with` in `GET /api/models`).
+
+### Changed
+- **The conversation lies on the Wizard's cutting mat, on every UI**: the web and desktop showed only
+  its fine lines, faded, and the phone apps a plain ground. Words with no sheet of their own sit on a
+  wash of the ground, so no line runs through them. The grid is centred on its box, a firm line through
+  the middle both ways, and has no ruler ticks: it no longer starts hard at the left edge. The mat's
+  measures, until now written by hand in the CSS, the Kotlin and the Swift, are in `design/mat.json`,
+  from which `scripts/design.py` writes each UI's ([docs/design.md](docs/design.md)).
+
+### Fixed
+- **The device cache gates no longer fail at random on Windows, or pass without a cache.** The loopback
+  device they run on reports the system's free memory there, so a few MiB taken by another process
+  came off a 4 MiB cache and left none: `G25w the warm filled no slot`, while the other G25 gates
+  passed having tested nothing. The gates now keep their cache and fail when it is not the size
+  they asked for, which a run's summary says (`RunSummary::device_cache_mb`). The engine's rule for
+  real devices is unchanged.
+- **A phone with a Hexagon v85 NPU gets its NPU** (#767). The APK built DSP skels from a list of
+  generations written by hand that ended at v81, while the pinned llama.cpp's backend asks a v85
+  phone for a v85 one, so the phone ran its prompts on the CPU with nothing in the log. No build
+  names a target any more, and each comes from where llama.cpp keeps it: the Hexagon skels and the
+  CUDA architectures from its own CMake (`cmake/llama_targets.cmake`: a `bmoe-htp-skels` target for
+  every skel ggml-hexagon declares, and for the shipped CUDA pack ggml's list with each PTX-only
+  architecture also as machine code), the HIP targets and the Snapdragon toolchain image from its release workflow, read
+  as YAML (`scripts/llama-targets.py`, replacing `check-gpu-targets.py`). A llama.cpp bump now
+  brings its new targets along. The APK's Hexagon build moves with it to the toolchain image llama.cpp's own
+  release uses (v0.8, Hexagon SDK 6.7). Found and checked on a v85 phone by @ChristianKurz (#913).
+- **A startup log names the backend module it reached** (#862). The server logs each backend pack
+  preload, each bundled variant it inspects, and each registration with its result and elapsed
+  time. An unreadable variant gets the system loader error and a variant without the entry point
+  gets an explanation. Windows handles probe errors without a missing-DLL dialog. Bundled
+  modules keep ggml's family order and variant scores, and an explicit `GGML_BACKEND_PATH`
+  still loads before installed packs are registered. When the server binds its port but never
+  answers, the desktop app shows the end of the startup log. By @gjjkbssg (#871).
+- **bmoe-server warms the device cache again when the plan turns that on.** The server rebuilds a load
+  from parameter values, and the experts `plan.cache-warm` picks from the routing record are not a
+  parameter, so a planned or pinned `device-cache-warm` opened with an empty list and read nothing.
+  One server function (`carry_plan_lists`) now takes every config a load opens, the load's own, its
+  fallback half and the other side, with the plan its values came from, also a plan applied by hand
+  and loaded without auto planning, and gives it that plan's list where the model is the plan's and the
+  switch is still on (`srv.load.warm-lists`); a list never goes to another model. A load whose config
+  has the warm and a device cache on but no list logs a warning (`srv.load.warm-unlisted`). A load whose
+  plan fails no longer runs the previous plan's list, and the plan layer and the plan behind it change in
+  one step. bmoe-cli was not affected. Server checks: a warm planned, one applied by hand, and another
+  model with the switch pinned on, which opens with no list and logs the warning once (#893).
+  By @pt7777 (#894).
+- **A device expert cache is planned only where the device computes from it** (#904). llama.cpp's MoE
+  cache gives each layer a view of one large tensor, and the Snapdragon NPU's backend refuses a matmul on
+  a quantized weight that is a view: the cache was allocated and never read, and a model planned at 47
+  tok/s ran at 4-5 with its experts computed on the processor from the mapping. The plan now asks each
+  device that question too (`runs_expert_view`), and where it is refused the experts stream on the
+  processor, with the reason on the cache's setting. Holds for any device and any expert format.
+- **The Snapdragon NPU computes from the device expert cache** (#904). The fork's Hexagon backend accepts the
+  view the cache gives each layer and reads it in the layout its bank was written in; a device that still
+  refuses is named in the log.
+- **Experts in six formats are written to their own slot on the NPU** (#904). Q5_0, Q5_1, IQ2_XXS, IQ4_XS,
+  NVFP4 and F8_E4M3 weights written one expert at a time, as the cache writes them, all landed on the first
+  slot. The device prefill writes each expert at its own address and was not affected. A host test now covers
+  every format the backend tiles.
+- **A projector beside its model is paired by what it fits, not by its name** (#912). A model whose
+  conversion renamed it (unsloth's Gemma 4 26B-A4B QAT, "smart Q4_0, QAT-lossless") was never paired
+  with the projector it ships, which keeps the base's name, so it loaded without vision. A projector now
+  goes with a model when its output is as wide as the model reads and it encodes images; the name only
+  picks among several that fit.
+- **A projector named for one model no longer follows every other** (#897). Settings are shared by the
+  models, so a projector chosen for one was opened with the next, and the load failed. One that does not
+  fit is left out, and the setting says so.
+- **A service keeps a draft file given by a relative path** (#897): `bmoe-server service install` made only
+  the other path flags absolute.
+
+### Documentation
+- **The showcase page has a video**: in three minutes, what `--auto` measures and decides, the
+  Wizard, and Qwen4 on a 16 GB Mac and six graphics cards. It loads only when played.
+
 ## [0.56.0] - 2026-12-13
 
 ### Added
