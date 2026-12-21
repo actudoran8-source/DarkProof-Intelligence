@@ -76,8 +76,8 @@ You can load any MoE GGUF that llama.cpp loads, in any quantization; the engine 
 Its answers match the model held whole in memory, and the tests compare the two byte for byte.
 
 You run it as a desktop or phone app, or as `bmoe-server`, which speaks the OpenAI and Anthropic APIs
-so coding agents can connect to it. The app also has an agent of its own, and it reads images when you
-add the model's projector file.
+so coding agents can connect to it. The app also has an agent of its own. It reads images with a model
+that has a projector, downloaded with it, and applies a LoRA adapter you choose.
 
 ## Platforms
 
@@ -185,7 +185,7 @@ With `--auto` the planner reads the model's header and measures the machine: mem
 each CPU, GPU and NPU. From those it decides where each weight lives, which device reads the prompt and
 which writes the answer, the cache sizes and the threads. It times the first answer and keeps what ran
 faster for the next load. Its rules name no device or platform, so a phone and a desktop get different
-plans from the same code, and it keeps any value you set yourself. The **Machine** screen shows each
+plans from the same code, and it keeps any value you set yourself. The **Wizard** shows each
 choice and the reason for it ([hardware-planning.md](hardware-planning.md)).
 
 ## Performance

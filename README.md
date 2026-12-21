@@ -192,6 +192,8 @@ Every one of those calls appears as a card in the chat that you can open.
 - Qwen4-35B-A3B, Qwen3.6-35B-A3B, Qwen3.8-Flash-Next and both MedGemma 2 models download together with their vision
   projector. A model already on the phone without it shows **Add image reading**, which fetches
   just that file (0.6 GB; 0.9 GB for Qwen4).
+- Several vision models can share one folder: each loads only its own vision file (since
+  beta.9; checked on the POCO F8 Ultra with Qwen4 and both MedGemma 2 files side by side).
 - On the phone each image takes a while to read. **Settings › Images** sets how much of a photo
   the model reads: **Fast** (≈256 image tokens, photo sent at 768 px), **Normal** (≈512, 1024 px,
   the default), **Detailed** (≈1024, 1536 px) or **Full** (the model's maximum, photo as taken).
@@ -213,7 +215,7 @@ Every one of those calls appears as a card in the chat that you can open.
   keeps the shared weights and the most-used experts in RAM and reads the rest from flash. Output
   is the same as with the whole model in memory.
 - **Sets itself up** (`--auto`): measures the phone and the model and picks cache size, threads and
-  devices; the Plan screen shows each choice.
+  devices; the Wizard screen shows each choice.
 - **Any MoE model in GGUF**, any quantization (Qwen4-35B-A3B, Qwen3.6-35B-A3B, Qwen3.8-Flash-Next, DeepSeek V4
   Flash, Gemma 4…), plus images with a vision projector.
 - On the original project's 12 GB Android test phone: Qwen3.6-35B-A3B at 5-6 tok/s.
