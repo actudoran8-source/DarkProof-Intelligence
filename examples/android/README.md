@@ -63,7 +63,16 @@ and opens its page.
    measures whichever devices the phone has. A local APK built with `build-android.ps1` has the
    CPU alone.
 
-2. Build and install the APK. Open this folder in Android Studio, or use the committed Gradle
+2. Build the web UI, which the APK carries for a browser on the network (Serve on the network):
+
+   ```bash
+   cd ../../ui && npm ci && npm run build
+   ```
+
+   The Gradle build stages `ui/dist` into the assets under `ui/`. Without it the APK has no web UI
+   and the server says so to a browser at `/`; the app's own screens do not need it.
+
+3. Build and install the APK. Open this folder in Android Studio, or use the committed Gradle
    wrapper directly. The app has two distribution flavors (see below); build the one you want:
 
    ```bash
@@ -224,7 +233,10 @@ when an answer ends, whichever screen is open, so the figures are there when you
 (where it runs, memory, prefill, the cache, streaming, prefetch, speculative decoding), each with its
 part's picture, Back and Next. A step lists its settings as the Settings screen draws them, the
 plan's reason for a value behind its "?", and the deeper ones folded at its foot. **Last runs** (`GET /api/runs`) lists the runs this server made,
-the speed each was expected at against the one it wrote at. Settings keeps what the answer is
+the speed each was expected at against the one it wrote at, with Load again; the same list is on
+Models, after your models. Load again opens a run with the settings and the plan it ran with, measuring
+nothing. The status line at the bottom names the model loaded, with Unload, and says a load that did
+not open the model (its error, or that the engine stopped while it loaded) until it is dismissed. Settings keeps what the answer is
 (length, thinking, context, sampling) and a card that opens the Wizard. At the foot, for developers,
 the folded **Command** with Copy, and Copy diagnostic, which puts the command and the planner's
 whole account on the clipboard for a bug report: the one place a run is copied as a command, on
@@ -351,7 +363,10 @@ below it), the base URL a client takes, `http://<phone IP>:<port>/v1`, and a **P
 port is the server's default (8765) unless the field names another; when another app holds it (a
 remote-access app often does), the server takes the next free one, the address shows the port it
 took, and the field says it moved. Any OpenAI-compatible client then uses it with
-`Authorization: Bearer <key>`: a laptop's coding agent, Open WebUI, a script. Prompts and answers
+`Authorization: Bearer <key>`: a laptop's coding agent, Open WebUI, a script. A browser opened on
+`http://<phone IP>:<port>/` gets the project's web UI, served by the phone's engine: it asks for the
+key once and keeps it in that browser. Pages that reach the phone's files or settings answer that
+only a client on the phone may do that, as they do for any client on the network. Prompts and answers
 cross the network unencrypted, as the card says; use it on a network you trust. A coding agent needs
 a larger Context than a chat: its first request alone is about 10k tokens, so set Context to 16384
 or more before pointing one at the phone, at the cost of expert cache

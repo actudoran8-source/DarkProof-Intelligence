@@ -52,6 +52,17 @@ def stageLicenses = tasks.register('stageLicenses', Copy) {
 }
 preBuild.dependsOn stageLicenses
 
+// The web UI (ui/dist, built with `npm ci && npm run build` in ui/), under `ui/` in the assets, so the
+// server can serve it to a browser when the phone serves on the network (#864). A Sync, so a rebuilt UI
+// leaves no stale hashed files behind; without ui/dist the APK carries none and the server says so at
+// `/`, as a desktop build without it does. CI builds the UI first and checks the APK has it.
+def webUiAssets = layout.buildDirectory.dir('generated/webUiAssets').get().asFile
+def stageWebUi = tasks.register('stageWebUi', Sync) {
+    from("$rootDir/../../ui/dist")
+    into new File(webUiAssets, 'ui')
+}
+preBuild.dependsOn stageWebUi
+
 android {
     // The code's package. The applicationId below stays what it was, so an update installs over
     // the previous build instead of beside it.
@@ -80,7 +91,7 @@ android {
         // DarkProof: Google Play's current requirement for new apps (Android 16).
         targetSdk 36
         // DarkProof: its own version line; the engine's version is shown apart (Settings). Above
-        // upstream's (106 at 0.58.0) so a test phone's earlier build updates in place.
+        // upstream's (107 at 0.59.0) so a test phone's earlier build updates in place.
         versionCode 109
         versionName '1.0.0-beta.10'
         buildConfigField 'String', 'GIT_SHA', "\"${gitSha}\""
@@ -149,10 +160,11 @@ android {
 
     // The model catalog is the project's one data file (catalog/models.json), shipped as an asset
     // and handed to the server at start: there is no second list in Kotlin. The licenses ride
-    // along: the APK carries llama.cpp, ggml and the fonts, whose licenses ask for their text.
+    // along: the APK carries llama.cpp, ggml and the fonts, whose licenses ask for their text. The
+    // web UI too, for a browser on the network.
     sourceSets {
         main {
-            assets.srcDirs += ["$rootDir/../../catalog", licenseAssets]
+            assets.srcDirs += ["$rootDir/../../catalog", licenseAssets, webUiAssets]
         }
     }
 
