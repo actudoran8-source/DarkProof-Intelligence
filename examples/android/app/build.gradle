@@ -33,12 +33,21 @@ def keystorePropsFile = rootProject.file('keystore.properties')
 def keystoreProps = new Properties()
 if (keystorePropsFile.exists()) keystoreProps.load(new FileInputStream(keystorePropsFile))
 
-// LICENSE and THIRD_PARTY_LICENSES from the repository root, and the licence of each font the app
-// bundles in res/font (licenses/), staged into a directory of their own so that only they become assets.
+// What the native build fetched from a vendor and ships beside the backends as published (its
+// bundled-libs.txt, from cmake/llama_targets.cmake), with the licence each came with: staged into
+// bundled/ by the step that fills jniLibs (CI, scripts/stage-hexagon-jnilibs.ps1). Empty without one.
+def bundledDir = file('bundled')
+def bundledList = new File(bundledDir, 'bundled-libs.txt')
+def bundledLibs = bundledList.exists() ? bundledList.readLines().collect { it.trim() }.findAll { it } : []
+
+// LICENSE and THIRD_PARTY_LICENSES from the repository root, the licence of each font the app bundles
+// in res/font (licenses/) and of each bundled vendor library, staged into a directory of their own so
+// that only they become assets.
 def licenseAssets = layout.buildDirectory.dir('generated/licenseAssets').get().asFile
 def stageLicenses = tasks.register('stageLicenses', Copy) {
     from("$rootDir/../../LICENSE", "$rootDir/../../THIRD_PARTY_LICENSES")
     from("licenses")
+    from(bundledDir) { include 'LICENSE-*.txt' }
     into licenseAssets
 }
 preBuild.dependsOn stageLicenses
@@ -71,9 +80,9 @@ android {
         // DarkProof: Google Play's current requirement for new apps (Android 16).
         targetSdk 36
         // DarkProof: its own version line; the engine's version is shown apart (Settings). Above
-        // upstream's (105 at 0.57.1) so a test phone's earlier build updates in place.
-        versionCode 108
-        versionName '1.0.0-beta.9'
+        // upstream's (106 at 0.58.0) so a test phone's earlier build updates in place.
+        versionCode 109
+        versionName '1.0.0-beta.10'
         buildConfigField 'String', 'GIT_SHA', "\"${gitSha}\""
         ndk {
             // The engine ships as prebuilt arm64 binaries staged by build-android.ps1.
@@ -130,9 +139,11 @@ android {
 
     // The server (and the CLI) are real executables shipped as lib*.so; they must reach the device
     // uncompressed and extracted into nativeLibraryDir so they can be exec'd.
+    // A bundled vendor library ships as the vendor published it: never stripped.
     packagingOptions {
         jniLibs {
             useLegacyPackaging true
+            bundledLibs.each { keepDebugSymbols.add("**/${it}") }
         }
     }
 

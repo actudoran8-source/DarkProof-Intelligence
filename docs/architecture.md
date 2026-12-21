@@ -13,7 +13,8 @@ a single ~25-line hook on a fork branch with an explicit sunset (see below and
 frontend/       what every front-end does the same way: user_dirs (the per-user data, config and
                 home folders, and the folder each model's measurements are kept in), so what one measured is
                 the others', and backend_env (what the compute backends read from their environment,
-                one table set before any loads); linked by bmoe-cli, bmoe-server and the desktop app
+                one table set before any loads). The CLI and server also share backend_start,
+                which checks modules in a child and remembers each result in the data folder
 cli/            bmoe-cli: main.cpp runs a command line and reports the run, over the bmoe_cli_lib
                 library (cli.h): cli_args (the flags, the parameter table's and its own, and the
                 usage), cli_env (the engine's env overrides, the only place they are read),
@@ -203,8 +204,8 @@ core/
                   the cache's own pages are being taken back, and never grows it again (pressure.md)
                 context_fallback - what a refused context is asked for again with (a smaller device
                   cache, an unquantized V cache, a narrower graph), one remedy at a time
-                image_probe - an encoded image's size from its header alone, so an image too large
-                  to decode is refused before any pixel is allocated
+                image_probe - an encoded image's size from its header alone (mtmd's own reader),
+                  so an image too large to decode is refused before any pixel is allocated
                 kv_cache_type - the KV cache type to the ggml type llama.cpp's context takes
                 prefill_device - moves layer weights and model state onto a device per graph
                 prefill_path - the prefill device for one session: setup, placement, device decode
@@ -276,7 +277,7 @@ core/
                   process's memory on each token's row, and diagnostics in the log that never move a
                   budget)
 third_party/
-  llama.cpp     upstream submodule; public-API consumer, plus one optional overlap hook
+  llama.cpp     upstream submodule; public-API consumer, plus the fork commits docs/seam.md lists
 tests/          byte-identity gates
 examples/android the Android app: bmoe-server from the APK as a child process, five screens over its API
 examples/ios    app/: the iOS app, bmoe_server linked and run on a thread, five SwiftUI screens over

@@ -72,9 +72,11 @@ we do not fork llama.cpp. See `docs/architecture.md` and `docs/seam.md`.
   `catalog/clients.json`: the apps the server can connect, as data.
 - `third_party/llama.cpp` — the pinned submodule: upstream plus the commits on the fork branch hard
   rule 1 describes (`docs/seam.md`): the expert-ready hook `--overlap` needs, the Hexagon backend's
-  weight writes the NPU prefill's streamed slots need, and, since 0.51.0 and by decision, the
-  experimental device expert cache with the RPC fix its gates need (section 3c). Everything else
-  builds against stock upstream.
+  weight writes and fused-output fix the NPU prefill's streamed slots need, the prefetch skipped for a
+  model larger than memory (section 3d), and, since 0.51.0 and by decision, the experimental device
+  expert cache with the RPC fix its gates need and a CUDA matrix-vector tuning (section 3c). Everything
+  else builds against stock upstream. The backend entry points the engine asks for by name are spelled
+  once, in `core/src/util/backend_procs.h`, and the `llama_contract` test holds the pin to them.
 - `docs/decision-tree.md` + `scripts/decision-tree.py` — every decision the code makes, as a tree
   held to the code by `// dt:<id>` markers (hard rule 8).
 - `tests/` — byte-identity gates. `examples/android/` — the Android app, a client of `bmoe-server`
@@ -162,11 +164,13 @@ Android CLI: `pwsh scripts/build-android.ps1` (needs the NDK), then build the AP
 ## Releases
 
 - **Release APKs come from CI, never from a local build.** The `release-apk` workflow runs
-  when a release is published: clean checkout of the tag, NDK build, signed with the stable
-  key from repository secrets, assets attached to the release. Do not hand-upload an APK.
-- **A person publishes the release; no workflow creates one.** A release made with a workflow's
-  `GITHUB_TOKEN` fires no `release: published`, so `release-apk` and `release-host` never run and
-  the release goes out with whatever one job attached. The tag build only builds.
+  when the tag is pushed: clean checkout of the tag, NDK build, signed with the stable
+  key from repository secrets, assets attached to the release's draft. Do not hand-upload an APK.
+- **A release is a draft until it is whole; a person drafts and publishes it.** The tag starts
+  `release-apk` and `release-host`, which attach everything at the end to the draft; the release is
+  published by hand once every asset is on it. No workflow creates or publishes one. Before tagging a
+  release that moves llama.cpp, `scripts/gpu-cache-check.sh` must find the GPU modules cached, or the
+  release waits hours for them. Steps: `docs/releasing.md`.
 - **Every released feature bumps the app version**: `versionCode` + `versionName` in the
   Android app's Gradle config, in the same PR as the change being released, matching the tag.
   The engine's own version (`project(... VERSION ...)` in the top-level `CMakeLists.txt`) moves
